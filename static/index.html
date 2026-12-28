@@ -103,10 +103,48 @@ header{border-bottom:1px solid #ff7a0033;margin:0 -12px 10px;padding:12px}
 .cfoot{flex-direction:column;gap:6px;padding:8px}.cfoot .price{width:100%;text-align:center;color:#160a00;font-weight:900;background:linear-gradient(90deg,#ff6a00,#ffae00)!important}
 nav{left:10px;right:10px;bottom:10px;border:1px solid #ff7a0044;border-radius:22px;padding:6px;background:#120e0bf2}
 nav button.on{background:linear-gradient(135deg,#ff6a00,#ffae00);color:#160a00;border-radius:16px}
+/* v2 */
+header{gap:8px;position:static;background:none;border:0}header .brand{font-size:21px}.brand b{color:#fff;-webkit-text-fill-color:#fff}
+#online{color:#4ade80;font-size:13px;font-weight:800;white-space:nowrap}
+#curb{margin-left:auto;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;white-space:nowrap}
+#curb i{font-style:normal;width:28px;height:28px;border-radius:50%;background:#ff8a00;color:#160a00;display:grid;place-items:center;font-size:13px}
+#bal{margin:0;background:none;border:0;padding:0;color:#fff}
+#promo{border:0;border-radius:99px;background:linear-gradient(135deg,#ff6a00,#ffae00);color:#160a00;padding:10px}
+#ava{border-radius:50%;width:40px;height:40px;padding:0;flex:none;border-color:#ff8a00}
+#live{display:flex;gap:8px;overflow-x:auto;margin:0 -12px 12px;padding:0 12px;scrollbar-width:none}
+.lv{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:900;letter-spacing:2px;border:1px solid var(--line);border-radius:14px;padding:6px 4px;display:flex;align-items:center;justify-content:center;gap:6px}
+.lv s{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:blink 1s infinite alternate}
+.drop{flex:none;display:flex;gap:8px;align-items:center;height:62px;padding:6px 14px 6px 8px;border-radius:16px;border:1px solid var(--c);border-bottom-width:4px;background:linear-gradient(#ffffff0a,#0000),#17110c}
+.drop img{width:46px;height:46px;object-fit:contain}.drop small{display:block;color:var(--mut)}.drop b{color:#4ade80}
+h2{font-size:22px;margin:16px 0 10px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.chips button{border-radius:99px;white-space:nowrap}
+.chips .on,.mults .on{background:linear-gradient(135deg,#ff6a00,#ffae00);color:#160a00}
+.case{background:#1a1410;border-color:#34271a;border-radius:20px;box-shadow:none;text-align:left;display:flex;flex-direction:column}
+.case .art,.shead .art{width:100%;aspect-ratio:1;background:radial-gradient(circle,var(--c),#15100d 68%)}
+.case .art:after{display:none}
+.drift{position:absolute;left:-10%;right:-10%;bottom:-18px;height:34%;z-index:1;border-radius:50% 50% 0 0/60% 45% 0 0;background:linear-gradient(#fff4e6cc,#c99b6b55)}
+.art img{z-index:2}.art img:nth-of-type(1){z-index:3}
+.cname{padding:10px 12px 4px}.case .price{align-self:flex-end;margin:0 8px 10px;border-radius:99px;padding:9px 16px;font-size:14px;font-weight:900;color:#160a00;background:linear-gradient(90deg,#ff6a00,#ffae00)}
+.tile{aspect-ratio:.77;border:1px solid #ffffff22;border-radius:22px}.tile b{text-transform:none;font-size:21px}
+.stage{background:#1a1410;border:1px solid #34271a;border-radius:24px;padding:14px;margin-top:10px}
+.shead{display:flex;gap:14px;align-items:center}.shead .art{width:72px;border-radius:18px;flex:none}.shead .drift{display:none}.shead h2{margin:0}
+.reel{position:relative;overflow:hidden;margin:14px -14px;padding:14px 0}.reel .tape{display:flex;gap:10px;position:relative;width:max-content;will-change:transform}
+.reel:before,.reel:after{position:absolute;left:50%;transform:translateX(-50%);z-index:3;color:#ffae00;font-size:14px;text-shadow:0 0 12px #ff7a00}
+.reel:before{content:"▼";top:-3px}.reel:after{content:"▲";bottom:-3px}
+.reel .cell{width:112px;height:112px;flex:none}.reel.sm{margin:4px -14px;padding:10px 0}.reel.sm .cell{width:76px;height:76px}
+.cell{position:relative;border-radius:18px;padding:8px;border:1px solid var(--c);border-bottom-width:4px;background:radial-gradient(circle at 50% 0,var(--c),#15100d 90%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.cell img{width:100%;aspect-ratio:1;object-fit:contain;min-height:0;flex-shrink:1}.cell span{font-size:12px}.cell small{color:#ffffffaa;font-size:10px}
+.hit{animation:hit .5s}@keyframes hit{50%{transform:scale(1.12)}}
+.mults{display:flex;gap:6px;justify-content:space-between;margin-top:10px}.mults button{border-radius:50%;width:40px;height:40px;padding:0;font-size:13px}
+.win img{object-fit:contain}
+#mbox{max-height:90vh;overflow:auto}
+nav{border-radius:99px;padding:7px}nav button{font-size:14px;font-weight:800;padding:13px 0;border-radius:99px}nav button.on{border-radius:99px}
+nav:before{content:"";position:absolute;left:26px;right:26px;top:-5px;height:8px;border-radius:50% 50% 40% 60%/100% 100% 30% 30%;background:linear-gradient(#fff,#ffe2bf)}
 </style>
 </head>
 <body>
-<header><span class="brand">SubTwoUp</span><button id="snd">🔊</button><button id="curb">₽</button><div id="bal">…</div></header>
+<header><span class="brand">Sub<b>UP</b></span><span id="online"></span><button id="curb"><i></i><span id="bal">…</span></button><button id="promo">Промокод</button><button id="ava">🙂</button></header>
+<div id="live"></div>
 <main id="view"></main>
 <div id="toast"></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -152,7 +190,9 @@ async function api(name,p={},quiet){
   }catch(e){if(!quiet){toast(e.message);haptic("error")}return null}
 }
 async function refresh(){const s=await api("state");if(s){S=s;bal()}return s}
-function bal(){$("#bal").textContent=fmt(S.me[cur])+" "+sym(cur);$("#curb").textContent=sym(cur)+" ⇄"}
+function bal(){$("#bal").textContent=fmt(S.me[cur])+" ⌄";$("#curb i").textContent=sym(cur);$("#ava").textContent=(S.me.name||"?")[0].toUpperCase();
+  $("#online").textContent="● "+fmt(S.online);
+  $("#live").innerHTML=`<div class="lv">LIVE<s></s></div>`+(S.drops.filter(d=>S.gifts[d.gift]).map(d=>`<div class="drop" style="--c:${esc(S.gifts[d.gift].color)}">${picHTML(d.gift)}<div><small>${esc(d.name)}</small><b>${price(S.gifts[d.gift].price)}</b></div></div>`).join("")||'<div class="drop" style="--c:#ff7a00"><div><small>Пока пусто</small><b>Открой первый кейс</b></div></div>')}
 const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
   return /^(https:\/\/|\/u\/|gifts\/)/.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon)};
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
@@ -164,44 +204,73 @@ const getBet=()=>lastBet[cur]=+$("#bet").value;
 
 /* ---- кейсы ---- */
 const V={};
+let filter="all", desc=false;
+const ids_=c=>Object.keys(c[3]).filter(id=>S.gifts[id]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price);
+function coverHTML(c){const ids=ids_(c), hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
+  return `<div class="art" style="--c:${esc(S.gifts[hero]?.color||"#ff7a00")}">${show.map(picHTML).join("")}<span class="drift"></span></div>`}
 V.cases=()=>{
-  const list=S.cases.map((c,i)=>[c,i]).sort((a,b)=>a[0][2]-b[0][2]);
-  $("#view").innerHTML=`<div class="hero"><b>Выбивай подарки</b><small>Открывай кейсы и улучшай призы в апгрейдере</small><img src="gifts/bear_gold.svg" alt=""></div><div class="two">${list.map(([c,i],pos)=>{
-    const ids=Object.keys(c[3]).filter(id=>S.gifts[id]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price);
-    const hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
-    return `<button class="case ${pos===0?"cheap":""}" data-c="${i}"><div class="art" style="--c:${esc(S.gifts[hero]?.color||"#555")}"><h4>${esc(c[1])}</h4>${show.map(picHTML).join("")}</div>
-    <div class="cfoot"><span>${esc(c[1])}</span><span class="price">${price(c[2])}</span></div></button>`}).join("")}</div>`;
-  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>caseModal(S.cases[b.dataset.c]));
+  const F={all:["Все",()=>true],low:["До 200",c=>c[2]<=200],mid:["200–400",c=>c[2]>200&&c[2]<=400],top:["Дорогие",c=>c[2]>400]};
+  const list=S.cases.map((c,i)=>[c,i]).filter(([c])=>F[filter][1](c)).sort((a,b)=>(a[0][2]-b[0][2])*(desc?-1:1));
+  $("#view").innerHTML=`<div class="chips">${Object.entries(F).map(([k,v])=>`<button class="${k===filter?"on":""}" data-f="${k}">${v[0]}</button>`).join("")}<button id="sort">↓↑</button></div>
+  <div class="two">${list.map(([c,i])=>`<button class="case" data-c="${i}">${coverHTML(c)}<div class="cname">${esc(c[1])}</div><span class="price">${price(c[2])}</span></button>`).join("")}</div>`;
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;SFX.click();V.cases()});
+  $("#sort").onclick=()=>{desc=!desc;SFX.click();V.cases()};
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{SFX.click();casePage(S.cases[b.dataset.c])});
 };
 function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
 const closeModal=()=>$("#modal").style.display="none";
-function caseModal(c){
-  SFX.click();
-  const sum=Object.values(c[3]).reduce((a,b)=>a+b,0);
-  modal(`<h3>${esc(c[1])}</h3><div class="grid" style="max-height:45vh;overflow:auto">${Object.entries(c[3]).filter(([id])=>S.gifts[id]).sort((a,b)=>S.gifts[b[0]].price-S.gifts[a[0]].price).map(([id,w])=>giftHTML(id,`<div class="mut">${(w/sum*100).toFixed(w/sum<.01?3:1)}%</div>`)).join("")}</div>
-  <div class="row"><button class="main" id="go">Открыть за ${price(c[2])}</button></div><button id="x">Закрыть</button>`);
-  $("#x").onclick=closeModal; $("#go").onclick=()=>spinCase(c);
-}
-async function spinCase(c){
-  $("#go").disabled=true;
-  const r=await api("open",{case:c[0],cur}); if(!r){$("#go").disabled=false;return}
-  S.me[cur]-=c[2]/S.rates[cur]; bal();
-  const ids=Object.keys(c[3]), items=Array.from({length:40},()=>ids[Math.random()*ids.length|0]); items[34]=r.gift;
-  modal(`<h3>Открываем…</h3><div class="strip"><div id="tape">${items.map(i=>giftHTML(i)).join("")}</div></div><div id="res" style="min-height:110px"></div>`);
-  const tape=$("#tape"), end=34*100+46-tape.parentNode.clientWidth/2+(Math.random()*60-30), t0=performance.now();
-  let last=0;
-  (function step(t){
-    const k=Math.min(1,(t-t0)/5200), x=end*(1-Math.pow(1-k,4));
-    tape.style.transform=`translateX(${-x}px)`;
-    const n=x/100|0; if(n!==last){last=n;SFX.tick()}
-    if(k<1)return requestAnimationFrame(step);
-    celebrate("Выпало: "+S.gifts[r.gift].name);
-    const w=S.gifts[r.gift];
-    tape.parentNode.style.display="none";$("#mbox h3").textContent="Ваш приз";
-    $("#res").innerHTML=`<div class="win pop" style="--c:${esc(w.color)}"><div>${picHTML(r.gift)}</div><b>${esc(w.name)}</b><div>${price(w.price)}</div></div><div class="row pop"><button id="sell" class="green">Продать за ${price(S.gifts[r.gift].price)}</button><button id="keep">Оставить</button></div>`;
-    $("#keep").onclick=()=>{closeModal();refresh()};
-    $("#sell").onclick=async()=>{$("#sell").disabled=true;if(await api("sell",{item:r.item,cur})){SFX.gem(4);closeModal();refresh()}};
-  })(t0);
+const cell=(id,extra="")=>{const g=S.gifts[id];return `<div class="cell" style="--c:${esc(g.color)}">${picHTML(id)}${extra}</div>`};
+function casePage(c){
+  gen++;const my=gen, ids=ids_(c), sum=ids.reduce((a,id)=>a+c[3][id],0), rnd=()=>ids[Math.random()*ids.length|0];
+  let count=1, fast=false, busy=false;
+  $("#view").innerHTML=`<button id="back">‹ Назад</button>
+  <div class="stage"><div class="shead">${coverHTML(c)}<h2>${esc(c[1])}</h2></div>
+  <div id="reels"></div><button class="main" id="go"></button>
+  <div class="mults">${[1,2,3,4,5].map(n=>`<button data-n="${n}">x${n}</button>`).join("")}<button id="fast">⚡</button><button id="snd">${mute?"🔇":"🔊"}</button></div></div>
+  <h2>Что может выпасть</h2><div class="grid">${ids.map(id=>cell(id,`<span>${esc(S.gifts[id].name)}</span><b>${price(S.gifts[id].price)}</b><small>${(c[3][id]/sum*100).toFixed(c[3][id]/sum<.01?3:1)}%</small>`)).join("")}</div>`;
+  scrollTo(0,0);
+  const reels=()=>$("#reels").innerHTML=Array.from({length:count},()=>`<div class="reel ${count>1?"sm":""}"><div class="tape">${Array.from({length:40},()=>cell(rnd())).join("")}</div></div>`).join("");
+  const place=(t,x)=>t.style.transform=`translateX(${-x}px)`;
+  const pos=(t,i)=>{const e=t.children[i];return e.offsetLeft+e.offsetWidth/2-t.parentNode.clientWidth/2};
+  function paint(){
+    document.querySelectorAll("[data-n]").forEach(b=>b.className=+b.dataset.n===count?"on":"");
+    $("#fast").className=fast?"on":"";$("#go").textContent="Открыть за "+price(c[2]*count);$("#go").disabled=busy;
+  }
+  function start(){reels();document.querySelectorAll(".tape").forEach(t=>place(t,pos(t,3)));paint()}
+  $("#back").onclick=()=>{SFX.click();go("cases")};
+  document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(busy)return;count=+b.dataset.n;SFX.click();start()});
+  $("#fast").onclick=()=>{fast=!fast;SFX.click();paint()};
+  $("#snd").onclick=()=>{mute=!mute;localStorage.mute=mute?"1":"0";$("#snd").textContent=mute?"🔇":"🔊";SFX.click()};
+  $("#go").onclick=async()=>{
+    if(busy)return;busy=true;paint();
+    const r=await api("open",{case:c[0],cur,count});if(!r){busy=false;return paint()}
+    if(my!==gen)return;
+    S.me[cur]-=c[2]*count/S.rates[cur];bal();reels();
+    const tapes=[...document.querySelectorAll(".tape")];
+    tapes.forEach((t,i)=>t.children[34].outerHTML=cell(r.won[i].gift));
+    const from=tapes.map(t=>pos(t,3)), to=tapes.map(t=>pos(t,34)+Math.random()*40-20), T=fast?1400:5200, t0=performance.now();
+    let last=0;
+    (function step(now){
+      if(my!==gen)return;
+      const k=Math.min(1,(now-t0)/T), e=1-Math.pow(1-k,4);
+      tapes.forEach((t,i)=>place(t,from[i]+(to[i]-from[i])*e));
+      const n=(from[0]+(to[0]-from[0])*e)/100|0;if(n!==last){last=n;SFX.tick()}
+      if(k<1)return requestAnimationFrame(step);
+      tapes.forEach(t=>t.children[34].classList.add("hit"));
+      setTimeout(()=>my===gen&&prize(r.won),500);
+    })(t0);
+  };
+  function prize(won){
+    const total=won.reduce((a,x)=>a+S.gifts[x.gift].price,0), one=won.length===1;
+    modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${picHTML(won[0].gift)}</div><b>${esc(S.gifts[won[0].gift].name)}</b><div>${price(S.gifts[won[0].gift].price)}</div></div>`
+      :`<div class="grid pop">${won.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`)).join("")}</div>`}
+      <div class="row"><button id="sell" class="green">Продать за ${price(total)}</button><button id="keep">Оставить</button></div>`);
+    celebrate(one?"Выпало: "+S.gifts[won[0].gift].name:"Открыто: "+won.length);
+    const done=()=>{busy=false;closeModal();if(my===gen)start();refresh()};
+    $("#keep").onclick=done;
+    $("#sell").onclick=async()=>{$("#sell").disabled=true;for(const x of won)await api("sell",{item:x.item,cur});SFX.gem(4);done()};
+  }
+  start();
 }
 
 /* ---- краш ---- */
@@ -364,16 +433,16 @@ V.roulette=()=>{
 };
 
 /* ---- все игры ---- */
-const sq=(x,y,w,f,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="7" fill="${f}" opacity="${o}" stroke="#fff8"/>`;
-const im=(id,x,y,w)=>`<image href="gifts/${id}.svg" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
+const im=(id,x,y,w,r=0)=>`<image href="gifts/${id}.svg" x="${x}" y="${y}" width="${w}" height="${w}" transform="rotate(${r} ${x+w/2} ${y+w/2})"/>`;
+const rays=`<g fill="#fff" opacity=".09">${Array.from({length:12},(_,i)=>`<path d="M100 115L88-80h24z" transform="rotate(${i*30} 100 115)"/>`).join("")}</g>`;
 const GAMES=[
-["upgrade","Апгрейд","#7c2d00","#ff7a00",im("bear_gold",45,0,110)+'<path d="M160 70V30m-14 14 14-16 14 16" stroke="#7CFFB2" stroke-width="8" fill="none"/>',"NEW"],
-["crash","Краш","#1a0f05","#e65c00",'<path d="M10 120Q110 112 160 35" stroke="#fff" stroke-width="7" fill="none" opacity=".8"/>'+im("rocket",115,0,85),"HOT"],
-["mines","Мины","#3b1d00","#ff9500",[0,1,2,3,4,5,6,7,8].map(i=>sq(58+i%3*30,10+(i/3|0)*30,26,"#fff",[1,5].includes(i)?.7:.2)).join("")+im("gem_blue",57,9,28)+im("gem_blue",117,39,28)],
-["hilo","Hi-Lo","#140c04","#b84a00",im("lolly",8,22,62)+im("cat",65,12,75)+im("cupcake",135,24,62)],
-["roulette","Рулетка","#c2410c","#ffb300",["#f472b6","#a78bfa","#38bdf8","#4ade80","#fde047","#fb7185","#c084fc"].map((c,i)=>`<rect x="92" y="14" width="17" height="42" rx="6" fill="${c}" transform="rotate(${(i-3)*19} 100 130)"/>`).join("")+'<path d="M92 2h17l-8 22z" fill="#fff"/>',"HOT"]];
+["upgrade","Апгрейд","#8a1c00","#1c0500",'<circle cx="100" cy="112" r="72" fill="none" stroke="#ffb300" stroke-width="9"/><circle cx="100" cy="112" r="58" fill="#ff7a0044"/>'+im("crown",45,45,110)+'<path d="M70 195l30-24 30 24M70 220l30-24 30 24" stroke="#ffd166" stroke-width="12" fill="none"/>'],
+["crash","Краш","#3a1c6e","#0b0714",'<path d="M-5 225Q120 210 160 90" stroke="#ff9500" stroke-width="10" fill="none"/>'+im("rocket",65,35,130)+im("star",15,45,40)],
+["mines","Мины","#064e46","#03130f",[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="${31+i%3*48}" y="${52+(i/3|0)*48}" width="42" height="42" rx="10" fill="#fff" opacity="${[1,5,6].includes(i)?.4:.13}"/>`).join("")+im("gem",77,50,46)+im("gem_blue",125,98,46)+im("gem_green",29,146,46)],
+["hilo","Hi-Lo","#7a3b00","#160a00",'<rect x="35" y="60" width="80" height="120" rx="12" fill="#fff" transform="rotate(-14 75 120)"/><rect x="90" y="60" width="80" height="120" rx="12" fill="#ffd166" transform="rotate(12 130 120)"/><text x="52" y="135" font-size="46" font-weight="900" fill="#d62246" transform="rotate(-14 75 120)">A♥</text><text x="108" y="138" font-size="46" font-weight="900" fill="#160a00" transform="rotate(12 130 120)">K♠</text>'],
+["roulette","Рулетка","#a3124a","#1b0412",["#ff7a00","#ffd166","#e5484d","#2ed47a","#4cc9f0","#c77dff","#ff9f1c","#f72585"].map((c,i)=>`<path d="M100 118L100 40A78 78 0 0 1 155 63z" fill="${c}" transform="rotate(${i*45} 100 118)"/>`).join("")+'<circle cx="100" cy="118" r="26" fill="#160a00" stroke="#ffd166" stroke-width="6"/><path d="M86 22h28l-14 30z" fill="#fff"/>']];
 V.games=()=>{
-  $("#view").innerHTML=`<div class="two">${GAMES.map(([id,n,a,c,art,tag])=>`<button class="tile pop" data-g="${id}" style="background:linear-gradient(135deg,${a},${c})"><svg viewBox="0 0 200 147">${art}</svg><b>${n}</b>${tag?`<u>${tag}</u>`:""}</button>`).join("")}</div>`;
+  $("#view").innerHTML=`<h2>Игры</h2><div class="two">${GAMES.map(([id,n,a,c,art])=>`<button class="tile" data-g="${id}" style="background:radial-gradient(circle at 50% 45%,${a},${c} 85%)"><svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice">${rays}${art}</svg><b>${n}</b></button>`).join("")}</div>`;
   document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.g)});
 };
 
@@ -518,17 +587,17 @@ async function admin(p){
 }
 
 /* ---- навигация ---- */
-const TABS=[["cases","🎁","Кейсы"],["games","🎮","Игры"],["bonus","🎄","Бонусы"],["tasks","📋","Задания"],["profile","👤","Профиль"]];
-function go(t){tab=t;gen++;closeModal();
+const TABS=[["games","Игры"],["cases","Кейсы"],["tasks","Задания"],["bonus","Бонусы"]];
+function go(t){tab=t;gen++;closeModal();scrollTo(0,0);
   const inGame=GAMES.some(g=>g[0]===t);
-  $("#nav").innerHTML=TABS.map(([id,i,n])=>`<button data-t="${id}" class="${id===t||(inGame&&id==="games")?"on":""}"><b>${i}</b>${n}</button>`).join("");
+  $("#nav").innerHTML=TABS.map(([id,n])=>`<button data-t="${id}" class="${id===t||(inGame&&id==="games")?"on":""}">${n}</button>`).join("");
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.t)});
   V[t]();
-  if(inGame){$("#view").insertAdjacentHTML("afterbegin",'<button id="back">← Все игры</button>');$("#back").onclick=()=>{SFX.click();go("games")}}}
+  if(inGame){$("#view").insertAdjacentHTML("afterbegin",'<button id="back">‹ Назад</button>');$("#back").onclick=()=>{SFX.click();go("games")}}}
 $("#curb").onclick=()=>{cur=CURS[(CURS.indexOf(cur)+1)%3];localStorage.cur=cur;SFX.click();bal();go(tab)};
-$("#snd").onclick=()=>{mute=!mute;localStorage.mute=mute?"1":"0";$("#snd").textContent=mute?"🔇":"🔊";SFX.click()};
-$("#snd").textContent=mute?"🔇":"🔊";
-refresh().then(s=>{if(s)go("cases");else $("#view").innerHTML='<div class="box">Откройте приложение через бота в Telegram.</div>'});
+$("#promo").onclick=$("#ava").onclick=()=>{SFX.click();go("profile")};
+setInterval(()=>{if(S&&!document.hidden&&["cases","games"].includes(tab)&&$("#modal").style.display!=="flex")refresh()},8000);
+refresh().then(s=>{if(s)go("games");else $("#view").innerHTML='<div class="box">Откройте приложение через бота в Telegram.</div>'});
 </script>
 </body>
 </html>

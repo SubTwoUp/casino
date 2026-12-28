@@ -236,19 +236,29 @@ def check_init_data(init):
 
 
 # ---------- кейсы ----------
+DROPS = []    # последние настоящие выпадения
+SEEN = {}     # кто заходил за последние 5 минут
+
+
 def open_case(u, p):
     case = next((c for c in cfg("cases") if c[0] == p.get("case")), None)
     if not case:
         raise Err("Нет такого кейса")
-    cur = check_cur(p.get("cur"))
+    cur, n = check_cur(p.get("cur")), int(p.get("count", 1))
+    if not 1 <= n <= 5:
+        raise Err("Можно открыть от 1 до 5")
     g = gifts()
     pool = [(k, w) for k, w in case[3].items() if k in g and w > 0]
     if not pool:
         raise Err("Кейс пуст")
-    take(u["id"], cur, in_cur(case[2], cur))
-    win = RNG.choices([k for k, _ in pool], [w for _, w in pool])[0]
-    item = DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], win)).lastrowid
-    return {"gift": win, "item": item}
+    take(u["id"], cur, in_cur(case[2], cur) * n)
+    won = []
+    for win in RNG.choices([k for k, _ in pool], [w for _, w in pool], k=n):
+        item = DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], win)).lastrowid
+        won.append({"gift": win, "item": item})
+        DROPS.insert(0, {"name": u["name"], "gift": win})
+    del DROPS[20:]
+    return {"won": won}
 
 
 def sell(u, p):
@@ -510,7 +520,9 @@ def rou_state(u, p):
 # ---------- общее ----------
 def state(u, p):
     g = gifts()
-    return {"me": me(u), "gifts": g, "cases": cfg("cases"), "rates": rates(),
+    now = time.time()
+    SEEN[u["id"]] = now
+    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cfg("cases"), "rates": rates(),
             "mines": mines_view(MINES[u["id"]]) if u["id"] in MINES else None,
             "hilo": hilo_view(HILO[u["id"]]) if u["id"] in HILO else None}
 
