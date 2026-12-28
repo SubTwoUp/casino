@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gift Demo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0d0f1a;--card:#181b2c;--line:#272b44;--acc:#7c5cff;--ok:#2ed47a;--bad:#ff4d6a;--mut:#8b90ad}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#1d1a3a,var(--bg));background-attachment:fixed;color:#fff;font:15px system-ui,sans-serif;padding:0 12px 90px}
+header{display:flex;gap:8px;align-items:center;padding:12px 0;position:sticky;top:0;z-index:5;background:#121326ee}
+.demo{font-size:11px;font-weight:800;color:#000;background:#ffd166;border-radius:6px;padding:3px 6px}
+#bal{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700}
+button,input,select,textarea{font:inherit;color:#fff;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}
+button{cursor:pointer;font-weight:700;transition:transform .1s,opacity .2s}button:active{transform:scale(.94)}button:disabled{opacity:.4}
+.main{background:linear-gradient(135deg,#7c5cff,#b14dff);border:0;width:100%;padding:14px}
+.green{background:linear-gradient(135deg,#1fbf6b,#2ed47a);border:0;width:100%;padding:14px}
+input{width:100%;min-width:0}textarea{width:100%;height:160px;font:12px monospace}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.mut{color:var(--mut);font-size:13px}
+.gift{border-radius:14px;padding:8px 4px;text-align:center;background:linear-gradient(160deg,var(--c),#15172a 85%);border:1px solid var(--c);font-size:12px}
+.gift i{display:block;font-style:normal;font-size:36px;height:46px}.gift img{height:42px;max-width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#121426;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;border:0;background:none;padding:4px 0;font-size:10px;color:var(--mut)}nav button b{display:block;font-size:20px}nav button.on{color:#fff}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-20px);opacity:0;pointer-events:none;background:#222642;border-radius:12px;padding:10px 16px;z-index:20;transition:.25s;width:max-content;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#modal{position:fixed;inset:0;background:#000c;z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+#modal .box{width:100%;max-width:380px;text-align:center}
+.strip{overflow:hidden;position:relative;margin:12px 0}.strip>div{display:flex;gap:8px;will-change:transform}
+.strip .gift{flex:0 0 92px}.strip:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ffd166;box-shadow:0 0 10px #ffd166}
+.pop{animation:pop .5s cubic-bezier(.2,2,.4,1)}@keyframes pop{from{transform:scale(.2);opacity:0}}
+.shake{animation:shake .5s}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+canvas{width:100%;display:block;border-radius:12px}
+#cx{font-size:44px;font-weight:900;text-align:center}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cells button{aspect-ratio:1;font-size:26px;padding:0;background:#232744}
+.cells button.gem{background:#12503a;animation:pop .4s}.cells button.bomb{background:#6b1c2c;animation:pop .4s}.cells button.dim{opacity:.4}
+.pcard{width:130px;height:180px;margin:10px auto;border-radius:16px;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:54px;font-weight:900}
+.pcard.red{color:#d62246}.pcard.flip{animation:flip .45s}@keyframes flip{from{transform:rotateY(90deg)}}
+#wheelwrap{position:relative;width:min(300px,100%);margin:auto}
+#wheel{width:100%;aspect-ratio:1;border-radius:50%;background:#232744;border:6px solid var(--line)}
+#wheelwrap:before{content:"▼";position:absolute;top:-10px;left:50%;transform:translateX(-50%);color:#ffd166;font-size:28px;z-index:2}
+.pl{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.confetti{position:fixed;top:-10px;width:8px;height:14px;z-index:30;pointer-events:none;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header><span class="demo">ДЕМО</span><button id="snd">🔊</button><button id="curb">₽</button><div id="bal">…</div></header>
+<main id="view"></main>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s), tgw=window.Telegram&&Telegram.WebApp;
+if(tgw){tgw.ready();tgw.expand()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S=null, cur=localStorage.cur==="gram"?"gram":"rub", tab="cases", mute=localStorage.mute==="1", gen=0, lastBet={rub:100,gram:1};
+const sym=c=>c==="gram"?"GRAM":"₽";
+const fmt=n=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:2});
+const price=rub=>fmt(cur==="rub"?rub:rub/S.rate)+" "+sym(cur);
+
+/* ---- звуки: синтезируются, файлы не нужны ---- */
+let ac;
+function tone(f,d=.1,type="sine",v=.12,delay=0,slide=0){
+  if(mute)return;
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
+  const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+const SFX={
+  click:()=>tone(420,.06,"triangle"), tick:()=>tone(900,.03,"square",.05),
+  gem:n=>{tone(600+n*50,.12);tone(900+n*60,.14,"sine",.1,.07)},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",.14,i*.09)),
+  lose:()=>tone(300,.5,"sawtooth",.1,0,60), boom:()=>{tone(120,.6,"sawtooth",.25,0,30);tone(80,.5,"square",.2,.03,25)},
+  card:()=>tone(250,.09,"triangle",.15,0,700), launch:()=>tone(120,.8,"sawtooth",.07,0,500)
+};
+const haptic=k=>tgw?.HapticFeedback?.notificationOccurred(k);
+function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.className="confetti";
+  e.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360},90%,60%);animation-delay:${Math.random()*.4}s`;
+  document.body.append(e);setTimeout(()=>e.remove(),2400)}}
+function celebrate(t){SFX.win();haptic("success");confetti();toast(t)}
+let toastT;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),2200)}
+
+async function api(name,p={},quiet){
+  try{
+    const r=await fetch("/api/"+name,{method:"POST",headers:{"X-Init-Data":tgw?.initData||""},body:JSON.stringify(p)});
+    const j=await r.json(); if(!r.ok)throw new Error(j.error); return j;
+  }catch(e){if(!quiet){toast(e.message);haptic("error")}return null}
+}
+async function refresh(){const s=await api("state");if(s){S=s;bal()}return s}
+function bal(){$("#bal").textContent=fmt(S.me[cur])+" "+sym(cur);$("#curb").textContent=cur==="rub"?"₽ ⇄":"GRAM ⇄"}
+const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
+  const pic=/^https:\/\//.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon);
+  return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i>${esc(g.name)}<br><b>${price(g.price)}</b>${extra}</div>`};
+const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button></div>`;
+function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SFX.click();$("#bet").value=+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
+const getBet=()=>lastBet[cur]=+$("#bet").value;
+
+/* ---- кейсы ---- */
+const V={};
+V.cases=()=>{
+  $("#view").innerHTML=S.cases.map((c,i)=>{const top=Object.keys(c[3]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price).slice(0,3);
+    return `<div class="box"><h3 style="margin:0 0 8px">🎁 ${esc(c[1])}</h3><div class="grid">${top.map(id=>giftHTML(id)).join("")}</div>
+    <div class="row"><button class="main" data-c="${i}">Смотреть · ${price(c[2])}</button></div></div>`}).join("");
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>caseModal(S.cases[b.dataset.c]));
+};
+function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
+const closeModal=()=>$("#modal").style.display="none";
+function caseModal(c){
+  SFX.click();
+  const sum=Object.values(c[3]).reduce((a,b)=>a+b,0);
+  modal(`<h3>${esc(c[1])}</h3><div class="grid" style="max-height:45vh;overflow:auto">${Object.entries(c[3]).map(([id,w])=>giftHTML(id,`<div class="mut">${(w/sum*100).toFixed(1)}%</div>`)).join("")}</div>
+  <div class="row"><button class="main" id="go">Открыть за ${price(c[2])}</button></div><button id="x">Закрыть</button>`);
+  $("#x").onclick=closeModal; $("#go").onclick=()=>spinCase(c);
+}
+async function spinCase(c){
+  $("#go").disabled=true;
+  const r=await api("open",{case:c[0],cur}); if(!r){$("#go").disabled=false;return}
+  S.me[cur]-=cur==="rub"?c[2]:c[2]/S.rate; bal();
+  const ids=Object.keys(c[3]), items=Array.from({length:40},()=>ids[Math.random()*ids.length|0]); items[34]=r.gift;
+  modal(`<h3>Открываем…</h3><div class="strip"><div id="tape">${items.map(i=>giftHTML(i)).join("")}</div></div><div id="res" style="min-height:110px"></div>`);
+  const tape=$("#tape"), end=34*100+46-tape.parentNode.clientWidth/2+(Math.random()*60-30), t0=performance.now();
+  let last=0;
+  (function step(t){
+    const k=Math.min(1,(t-t0)/5200), x=end*(1-Math.pow(1-k,4));
+    tape.style.transform=`translateX(${-x}px)`;
+    const n=x/100|0; if(n!==last){last=n;SFX.tick()}
+    if(k<1)return requestAnimationFrame(step);
+    celebrate("Выпало: "+S.gifts[r.gift].name);
+    $("#res").innerHTML=`<div class="row pop"><button id="sell" class="green">Продать за ${price(S.gifts[r.gift].price)}</button><button id="keep">Оставить</button></div>`;
+    $("#keep").onclick=()=>{closeModal();refresh()};
+    $("#sell").onclick=async()=>{$("#sell").disabled=true;if(await api("sell",{item:r.item,cur})){SFX.gem(4);closeModal();refresh()}};
+  })(t0);
+}
+
+/* ---- краш ---- */
+V.crash=()=>{
+  const my=gen; let st,got=0,prev="";
+  $("#view").innerHTML=`<div class="box" id="cbox"><div id="cx">…</div><canvas id="cv" width="600" height="340"></canvas></div>
+  <div class="mut" id="hist"></div>${betRow()}<div class="row"><input id="auto" type="number" inputmode="decimal" placeholder="Автовывод, напр. 2.0"></div>
+  <button class="main" id="act">Поставить</button><div class="box" id="list"></div>`;
+  bindBet();
+  $("#act").onclick=async()=>{
+    SFX.click();
+    if(st?.state==="fly"){const r=await api("crash_cash");if(r){celebrate(`x${r.x} · +${fmt(r.win)}`);refresh()}}
+    else if(await api("crash_bet",{bet:getBet(),cur,auto:$("#auto").value}))refresh();
+    poll(true);
+  };
+  async function poll(once){
+    if(my!==gen)return;
+    const r=await api("crash",{},true);
+    if(r&&my===gen){st=r;got=performance.now();
+      if(prev&&prev!==r.state){
+        if(r.state==="fly")SFX.launch();
+        if(r.state==="end"){SFX.boom();$("#cbox").classList.add("shake");setTimeout(()=>$("#cbox")?.classList.remove("shake"),500);refresh()}
+      }
+      if(r.mine?.x&&r.mine.auto===r.mine.x&&window.paid!==r.n){window.paid=r.n;celebrate("Автовывод x"+r.mine.x);refresh()}
+      prev=r.state;
+      $("#hist").innerHTML=r.history.map(x=>`<b style="color:${x<2?"var(--bad)":"var(--ok)"}">${x.toFixed(2)}x</b>`).join(" · ");
+      $("#list").innerHTML=r.bets.map(b=>`<div class="pl"><span>${esc(b.name)}</span><span>${fmt(b.bet)} ${sym(b.cur)} ${b.x?`<b style="color:var(--ok)">x${b.x}</b>`:""}</span></div>`).join("")||"Ставок пока нет";
+    }
+    if(!once)setTimeout(poll,350);
+  }
+  function draw(){
+    if(my!==gen)return;
+    if(st){
+      const c=$("#cv").getContext("2d"), el=st.elapsed+(performance.now()-got)/1000;
+      let m=1,T=0;
+      if(st.state==="fly"){T=el;m=Math.exp(st.grow*el)}
+      if(st.state==="end"){m=st.point;T=Math.log(m)/st.grow}
+      c.clearRect(0,0,600,340);
+      const drift=st.state==="fly"?el*60:0;c.fillStyle="#ffffff30";for(let i=0;i<30;i++)c.fillRect((((i*137-drift)%600)+600)%600,(i*89)%340,2,2);
+      if(st.state!=="bet"){
+        const tm=Math.max(8,T),mm=Math.max(2,m),P=t=>[20+t/tm*540,320-(Math.exp(st.grow*t)-1)/(mm-1)*270];
+        c.beginPath();c.moveTo(20,320);for(let i=1;i<=60;i++)c.lineTo(...P(T*i/60));
+        c.strokeStyle=st.state==="end"?"#ff4d6a":"#7c5cff";c.lineWidth=6;c.stroke();
+        c.font="40px serif";const [x,y]=P(T);c.fillText(st.state==="end"?"💥":"🚀",x-20,y+10);
+      }
+      const e=$("#cx"), left=Math.max(0,st.left-(performance.now()-got)/1000);
+      e.textContent=st.state==="bet"?`Старт через ${left.toFixed(1)}`:m.toFixed(2)+"x";
+      e.style.color=st.state==="end"?"var(--bad)":"#fff";
+      const b=$("#act"), mine=st.mine;
+      if(st.state==="fly"&&mine&&!mine.x){b.className="green";b.disabled=false;b.textContent=`Забрать ${fmt(mine.bet*m)} ${sym(mine.cur)}`}
+      else{b.className="main";b.disabled=st.state!=="bet"||!!mine;b.textContent=mine?(mine.x?`Забрано x${mine.x}`:st.state==="end"?"Не успели":"Ставка принята"):"Поставить"}
+    }
+    requestAnimationFrame(draw);
+  }
+  poll();draw();
+};
+
+/* ---- мины ---- */
+V.mines=()=>{
+  let g=S.mines, busy=false;
+  $("#view").innerHTML=`<div class="box" id="mb"><div class="cells">${Array.from({length:25},(_,i)=>`<button data-i="${i}"></button>`).join("")}</div></div>
+  <div class="mut" id="info" style="text-align:center"></div>${betRow()}
+  <div class="row"><select id="mn">${[1,3,5,7,10,15,20,24].map(n=>`<option value="${n}" ${n===3?"selected":""}>Мин: ${n}</option>`)}</select></div><button id="act"></button>`;
+  bindBet();
+  const cells=[...document.querySelectorAll("[data-i]")];
+  function paint(){
+    const live=g&&!g.over;
+    cells.forEach((c,i)=>{const opened=g?.open.includes(i), bomb=g?.over&&g.bombs.includes(i);
+      const cls=opened?"gem":bomb?(g.boom===i?"bomb":"bomb dim"):"", t=opened?"💎":bomb?"💣":"";
+      if(c.textContent!==t){c.textContent=t;c.className=cls}
+      c.disabled=!live||opened});
+    const a=$("#act");a.className=live?"green":"main";
+    a.textContent=live?`Забрать ${fmt(g.bet*g.mult)} ${sym(g.cur)} (x${g.mult})`:"Играть";
+    a.disabled=live&&!g.open.length;
+    $("#info").textContent=live?`Следующая клетка: x${g.next}`:"Открывайте кристаллы и не попадите на мину";
+    $("#mn").disabled=$("#bet").disabled=!!live;
+  }
+  function done(){
+    if(!g?.over)return;
+    if(g.boom!==undefined){SFX.boom();haptic("error");$("#mb").className="box shake"}else celebrate(`+${fmt(g.win)} ${sym(g.cur)}`);
+    S.mines=null;refresh();
+  }
+  cells.forEach(c=>c.onclick=async()=>{if(busy)return;busy=true;
+    const r=await api("mines_open",{cell:+c.dataset.i});busy=false;
+    if(r){g=r;S.mines=r.over?null:r;paint();if(r.boom===undefined&&!r.over)SFX.gem(r.open.length);done()}});
+  $("#act").onclick=async()=>{if(busy)return;busy=true;SFX.click();
+    const live=g&&!g.over, r=await api(live?"mines_cash":"mines_start",live?{}:{bet:getBet(),cur,mines:+$("#mn").value});busy=false;
+    if(r){g=r;S.mines=r.over?null:r;$("#mb").className="box";paint();live?done():refresh()}};
+  paint();
+};
+
+/* ---- хило ---- */
+V.hilo=()=>{
+  let g=S.hilo, busy=false;
+  const R={11:"J",12:"Q",13:"K",14:"A"};
+  $("#view").innerHTML=`<div class="box" id="hb"><div class="pcard" id="pc">?</div><div id="info" style="text-align:center"></div></div>
+  <div class="row"><button id="hi"></button><button id="lo"></button></div><button id="skip" style="width:100%">Пропустить карту ⏭</button>
+  ${betRow()}<button id="act"></button>`;
+  bindBet();
+  function paint(){
+    const live=g&&!g.over, p=$("#pc");
+    if(g){p.innerHTML=`${R[g.card.r]||g.card.r}<div>${g.card.s}</div>`;p.className="pcard flip"+("♥♦".includes(g.card.s)?" red":"")}
+    for(const [id,label] of [["hi","⬆ Выше или равно"],["lo","⬇ Ниже или равно"]]){
+      const o=live&&g.odds[id];$("#"+id).innerHTML=label+(o?`<div class="mut">x${o.x} · ${o.p}%</div>`:"");$("#"+id).disabled=!o}
+    $("#skip").disabled=!live;
+    $("#info").textContent=live?`Множитель x${g.mult}`:g?.win===0?"Не угадали":"Угадайте следующую карту. Туз старший";
+    const a=$("#act");a.className=live?"green":"main";
+    a.textContent=live?`Забрать ${fmt(g.bet*g.mult)} ${sym(g.cur)}`:"Играть";a.disabled=live&&!g.steps;$("#bet").disabled=!!live;
+  }
+  async function move(name,p){
+    if(busy)return;busy=true;const r=await api(name,p);busy=false;
+    if(!r)return;
+    const newCard=name!=="hilo_cash";g=r;S.hilo=r.over?null:r;$("#hb").className="box";
+    if(newCard){$("#pc").className="pcard";void $("#pc").offsetWidth;SFX.card()}
+    paint();
+    if(r.over){if(r.win){celebrate(`+${fmt(r.win)} ${sym(r.cur)}`)}else{SFX.lose();haptic("error");$("#hb").className="box shake"}}
+    else if(p.side&&p.side!=="skip")setTimeout(()=>SFX.gem(r.steps),120);
+    if(r.over||name==="hilo_start")refresh();
+  }
+  for(const s of ["hi","lo","skip"])$("#"+s).onclick=()=>move("hilo_guess",{side:s});
+  $("#act").onclick=()=>g&&!g.over?move("hilo_cash",{}):move("hilo_start",{bet:getBet(),cur});
+  paint();
+};
+
+/* ---- рулетка с людьми ---- */
+const COLORS=["#7c5cff","#ff6b6b","#2ed47a","#ffd166","#4cc9f0","#f72585","#ff9f1c","#80ed99"];
+V.roulette=()=>{
+  const my=gen;let spun=0,n=0,secs=-1;
+  $("#view").innerHTML=`<div class="box"><div id="wheelwrap"><div id="wheel"></div></div><h3 id="rs" style="text-align:center">…</h3></div>
+  ${betRow()}<button class="main" id="act">Поставить в банк</button><div class="box" id="list"></div>`;
+  bindBet();
+  $("#act").onclick=async()=>{SFX.click();if(await api("roulette_bet",{bet:getBet(),cur}))refresh()};
+  async function poll(){
+    if(my!==gen)return;
+    const r=await api("roulette",{cur},true);
+    if(r&&my===gen){
+      const w=$("#wheel"), total=r.players.reduce((a,p)=>a+p.bet,0);
+      if(r.n!==n){n=r.n;w.style.transition="none";w.style.transform="rotate(0deg)"}
+      let acc=0;
+      w.style.background=total?`conic-gradient(${r.players.map((p,i)=>{const a=acc;acc+=p.bet/total*360;return `${COLORS[i%8]} ${a}deg ${acc}deg`}).join(",")})`:"#232744";
+      $("#list").innerHTML=`<b>Банк: ${fmt(total)} ${sym(cur)}</b>`+r.players.map((p,i)=>`<div class="pl"><span><span class="dot" style="background:${COLORS[i%8]}"></span>${esc(p.name)}</span><span>${fmt(p.bet)} · ${(p.bet/total*100).toFixed(1)}%</span></div>`).join("");
+      $("#act").disabled=!!r.winner;
+      if(r.winner){
+        if(spun!==r.n){spun=r.n;
+          void w.offsetWidth;w.style.transition="transform 6s cubic-bezier(.12,.7,.1,1)";w.style.transform=`rotate(${360*6-r.winner.pos*360}deg)`;
+          $("#rs").textContent="Крутим…";
+          let d=60,t=0;(function tk(){if(my!==gen||t>5500)return;SFX.tick();d*=1.11;t+=d;setTimeout(tk,d)})();
+          setTimeout(()=>{if(my!==gen)return;$("#rs").textContent=`🏆 ${r.winner.name}: ${fmt(r.winner.win)} ${sym(cur)}`;
+            if(r.winner.uid===S.me.id)celebrate("Вы забрали банк!");else SFX.lose();refresh()},6100);
+        }
+      }else{
+        const s=r.left===null?null:Math.ceil(r.left);
+        $("#rs").textContent=s===null?(r.players.length?"Ждём второго игрока…":"Сделайте первую ставку"):`Старт через ${s} с`;
+        if(s!==null&&s<=5&&s!==secs){secs=s;SFX.tick()}
+      }
+    }
+    setTimeout(poll,700);
+  }
+  poll();
+};
+
+/* ---- профиль и админка ---- */
+V.profile=()=>{
+  $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
+  <div>${fmt(S.me.rub)} ₽ · ${fmt(S.me.gram)} GRAM</div></div>
+  <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
+  ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button>':""}
+  <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>
+  <div class="grid">${S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-s="${x.id}">${giftHTML(x.gift)}</div>`).join("")}</div>`;
+  $("#pr").onclick=async()=>{const r=await api("promo",{code:$("#code").value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
+  document.querySelectorAll("[data-s]").forEach(e=>e.onclick=async()=>{if(await api("sell",{item:+e.dataset.s,cur})){SFX.gem(3);await refresh();go("profile")}});
+  if(S.me.admin)$("#adm").onclick=()=>admin({act:"get"});
+};
+async function admin(p){
+  const my=gen, a=await api("admin",p); if(!a||my!==gen)return;
+  if(p.act!=="get")toast("Готово");
+  $("#view").innerHTML=`<h3>Админ-панель · игроков: ${a.total}</h3>
+  <div class="box"><b>Новый промокод</b><div class="row"><input id="pc" placeholder="КОД"><input id="pa" type="number" placeholder="Сумма"></div>
+  <div class="row"><select id="pu"><option value="rub">₽</option><option value="gram">GRAM</option></select><input id="pn" type="number" placeholder="Активаций" value="1"></div><button class="main" id="padd">Создать</button>
+  ${a.promos.map(x=>`<div class="pl"><span><b>${esc(x.code)}</b> ${fmt(x.amount)} ${sym(x.cur)} · ${x.used}/${x.uses}</span><button data-d="${esc(x.code)}">✕</button></div>`).join("")}</div>
+  <div class="box"><b>Баланс и бан</b><div class="row"><input id="gu" type="number" placeholder="ID игрока"></div>
+  <div class="row"><input id="ga" type="number" placeholder="Сумма (минус — списать)"><select id="gc"><option value="rub">₽</option><option value="gram">GRAM</option></select></div>
+  <div class="row"><button id="give">Начислить</button><button id="ban">Бан / разбан</button></div>
+  ${a.users.map(x=>`<div class="pl" data-u="${x.id}"><span>${x.banned?"⛔ ":""}${esc(x.name)} <span class="mut">${x.id}</span></span><span>${fmt(x.rub)} ₽ · ${fmt(x.gram)} G</span></div>`).join("")}</div>
+  <div class="box"><b>Настройки</b><div class="row"><label>Курс: 1 GRAM = ₽<input id="rate" type="number" value="${a.rate}"></label></div>
+  <label><input type="checkbox" id="bots" style="width:auto" ${a.bots?"checked":""}> Демо-боты в рулетке</label><div class="row"><button id="sv">Сохранить</button></div></div>
+  <div class="box"><b>Подарки</b><div class="mut">[id, название, цена ₽, значок, цвет, https-картинка]</div><textarea id="jg">${esc(a.gifts.map(g=>JSON.stringify(g)).join(",\n"))}</textarea>
+  <b>Кейсы</b><div class="mut">[id, название, цена ₽, {подарок: шанс}]</div><textarea id="jc">${esc(a.cases.map(c=>JSON.stringify(c)).join(",\n"))}</textarea><button class="main" id="sc">Сохранить кейсы и подарки</button></div>`;
+  const v=id=>$("#"+id).value, run=async o=>{await admin(o);refresh()};
+  $("#padd").onclick=()=>run({act:"promo_add",code:v("pc"),amount:v("pa"),cur:v("pu"),uses:v("pn")});
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>run({act:"promo_del",code:b.dataset.d}));
+  document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{$("#gu").value=b.dataset.u;toast("ID выбран")});
+  $("#give").onclick=()=>run({act:"give",uid:v("gu"),amount:v("ga"),cur:v("gc")});
+  $("#ban").onclick=()=>run({act:"ban",uid:v("gu")});
+  $("#sv").onclick=()=>run({act:"settings",rate:v("rate"),bots:$("#bots").checked});
+  $("#sc").onclick=()=>{let g,c;try{g=JSON.parse(`[${v("jg")}]`);c=JSON.parse(`[${v("jc")}]`)}catch(e){return toast("Ошибка в тексте: проверьте запятые и кавычки")}run({act:"content",gifts:g,cases:c})};
+}
+
+/* ---- навигация ---- */
+const TABS=[["cases","🎁","Кейсы"],["crash","🚀","Краш"],["mines","💣","Мины"],["hilo","🃏","Хило"],["roulette","🎡","Рулетка"],["profile","👤","Профиль"]];
+function go(t){tab=t;gen++;closeModal();
+  $("#nav").innerHTML=TABS.map(([id,i,n])=>`<button data-t="${id}" class="${id===t?"on":""}"><b>${i}</b>${n}</button>`).join("");
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.t)});
+  V[t]();}
+$("#curb").onclick=()=>{cur=cur==="rub"?"gram":"rub";localStorage.cur=cur;SFX.click();bal();go(tab)};
+$("#snd").onclick=()=>{mute=!mute;localStorage.mute=mute?"1":"0";$("#snd").textContent=mute?"🔇":"🔊";SFX.click()};
+$("#snd").textContent=mute?"🔇":"🔊";
+refresh().then(s=>{if(s)go("cases");else $("#view").innerHTML='<div class="box">Откройте приложение через бота в Telegram.</div>'});
+</script>
+</body>
+</html>
