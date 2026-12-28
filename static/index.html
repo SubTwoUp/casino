@@ -13,6 +13,24 @@ header{display:flex;gap:8px;align-items:center;padding:12px 0;position:sticky;to
 .brand{font-size:19px;font-weight:900;letter-spacing:-.5px;background:linear-gradient(90deg,#8f7bff,#ff6bd6,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gcard{width:100%;text-align:left;padding:18px;margin:6px 0;display:flex;gap:14px;align-items:center;border:0;border-radius:18px}
 .gcard b{font-size:34px}.gcard span{font-size:18px}.gcard small{display:block;font-weight:400;opacity:.85;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.case{padding:0;overflow:hidden;background:#26262b;border-radius:22px;border:1px solid #34343c}.case.cheap{border-color:#4cc77a}
+.art{aspect-ratio:1/1.05;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,var(--c),#17171c 72%)}
+.art:before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(#ffffff12 0 6deg,transparent 0 18deg);animation:spin 40s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.art img{position:absolute;width:42%;filter:drop-shadow(0 6px 6px #0009)}
+.art img:nth-of-type(1){width:72%;left:14%;top:22%;z-index:2;animation:float 3s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-6px)}}
+.art img:nth-of-type(2){left:-2%;top:6%}.art img:nth-of-type(3){right:-2%;top:8%}.art img:nth-of-type(4){left:0;bottom:0}.art img:nth-of-type(5){right:0;bottom:2%}
+.art h4{position:absolute;top:6px;left:0;right:0;margin:0;text-align:center;font-size:24px;font-style:italic;font-weight:900;text-transform:uppercase;text-shadow:0 3px 0 #6b4bd6;z-index:3}
+.cfoot{display:flex;justify-content:space-between;align-items:center;padding:12px 10px;gap:4px;font-size:15px}
+.price{background:#7d6bd6;border-radius:12px;padding:7px 9px;white-space:nowrap;font-size:13px}.cheap .price{background:#4cbb6c}
+.tile{position:relative;aspect-ratio:1.36;padding:0;border:0;border-radius:18px;overflow:hidden;text-align:left}
+.tile svg{position:absolute;inset:0;width:100%;height:100%}.tile b{position:absolute;left:12px;bottom:10px;font-size:18px;font-weight:900;text-transform:uppercase;text-shadow:0 2px 6px #0007}
+.tile u{position:absolute;right:8px;bottom:10px;text-decoration:none;font-size:11px;border-radius:7px;padding:3px 7px;background:linear-gradient(90deg,#ffb300,#f4611e)}
+#ring{width:220px;height:220px;border-radius:50%;margin:auto;position:relative}
+#ring:after{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--card)}
+#needle{position:absolute;inset:0;z-index:2}#needle:before{content:"▼";position:absolute;top:-8px;left:50%;transform:translateX(-50%);color:#ffd166;font-size:30px;text-shadow:0 0 8px #000}
+#pct{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:30px;font-weight:900}
+.pick{max-height:260px;overflow:auto}.pick .sel{outline:3px solid #ffd166;border-radius:14px}
 .advent{position:relative;overflow:hidden;border-radius:22px;padding:14px 10px;background:linear-gradient(#0e2a5c,#14532d 140%);border:2px solid #ffd166;box-shadow:0 0 24px #ffd16644}
 .advent h2{text-align:center;margin:4px 0;color:#ffe8a3;text-shadow:0 0 12px #ffb703}
 .garland{display:flex;justify-content:space-between;margin:0 -4px 10px;border-top:2px solid #1b7a43}
@@ -116,10 +134,8 @@ async function api(name,p={},quiet){
 }
 async function refresh(){const s=await api("state");if(s){S=s;bal()}return s}
 function bal(){$("#bal").textContent=fmt(S.me[cur])+" "+sym(cur);$("#curb").textContent=cur==="rub"?"₽ ⇄":"GRAM ⇄"}
-const ART=["bear","heart","rose","cake","rocket","cup","ring","gem","crown","dragon"];
 const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
-  if(/^https:\/\//.test(g.img||""))return `<img src="${esc(g.img)}" alt="">`;
-  return ART.includes(id)?`<img src="gifts/${id}.svg" alt="">`:esc(g.icon)};
+  return /^(https:\/\/|\/u\/|gifts\/)/.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon)};
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
   const pic=picHTML(id);
   return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i>${esc(g.name)}<br><b>${price(g.price)}</b>${extra}</div>`};
@@ -130,9 +146,12 @@ const getBet=()=>lastBet[cur]=+$("#bet").value;
 /* ---- кейсы ---- */
 const V={};
 V.cases=()=>{
-  $("#view").innerHTML=S.cases.map((c,i)=>{const top=Object.keys(c[3]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price).slice(0,3);
-    return `<div class="box"><h3 style="margin:0 0 8px;text-align:center">${esc(c[1])}</h3><div class="cover">${[top[1],top[0],top[2]].filter(Boolean).map(picHTML).join("")}</div><div class="grid">${top.map(id=>giftHTML(id)).join("")}</div>
-    <div class="row"><button class="main" data-c="${i}">Смотреть · ${price(c[2])}</button></div></div>`}).join("");
+  const list=S.cases.map((c,i)=>[c,i]).sort((a,b)=>a[0][2]-b[0][2]);
+  $("#view").innerHTML=`<div class="two">${list.map(([c,i],pos)=>{
+    const ids=Object.keys(c[3]).filter(id=>S.gifts[id]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price);
+    const hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
+    return `<button class="case ${pos===0?"cheap":""}" data-c="${i}"><div class="art" style="--c:${esc(S.gifts[hero]?.color||"#555")}"><h4>${esc(c[1])}</h4>${show.map(picHTML).join("")}</div>
+    <div class="cfoot"><span>${esc(c[1])}</span><span class="price">${price(c[2])}</span></div></button>`}).join("")}</div>`;
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>caseModal(S.cases[b.dataset.c]));
 };
 function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
@@ -324,11 +343,59 @@ V.roulette=()=>{
 };
 
 /* ---- все игры ---- */
-const GAMES=[["crash","🚀","Краш","Заберите до взрыва","#5b3df5,#b14dff"],["mines","💣","Мины","Ищите кристаллы","#0f766e,#22c55e"],
-  ["hilo","🃏","Хило","Выше или ниже","#b91c5c,#ff6b6b"],["roulette","🎡","Рулетка","Общий банк с людьми","#b45309,#f59e0b"]];
+const sq=(x,y,w,f,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="7" fill="${f}" opacity="${o}" stroke="#fff8"/>`;
+const im=(id,x,y,w)=>`<image href="gifts/${id}.svg" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
+const GAMES=[
+["upgrade","Апгрейд","#1e3a8a","#86198f",im("bear_gold",45,0,110)+'<path d="M160 70V30m-14 14 14-16 14 16" stroke="#7CFFB2" stroke-width="8" fill="none"/>',"NEW"],
+["crash","Краш","#4c1d95","#db2777",'<path d="M10 120Q110 112 160 35" stroke="#fff" stroke-width="7" fill="none" opacity=".8"/>'+im("rocket",115,0,85),"HOT"],
+["mines","Мины","#0f766e","#22d3ee",[0,1,2,3,4,5,6,7,8].map(i=>sq(58+i%3*30,10+(i/3|0)*30,26,"#fff",[1,5].includes(i)?.7:.2)).join("")+im("gem_blue",57,9,28)+im("gem_blue",117,39,28)],
+["hilo","Hi-Lo","#0369a1","#8b5cf6",im("lolly",8,22,62)+im("cat",65,12,75)+im("cupcake",135,24,62)],
+["roulette","Рулетка","#ea580c","#facc15",["#f472b6","#a78bfa","#38bdf8","#4ade80","#fde047","#fb7185","#c084fc"].map((c,i)=>`<rect x="92" y="14" width="17" height="42" rx="6" fill="${c}" transform="rotate(${(i-3)*19} 100 130)"/>`).join("")+'<path d="M92 2h17l-8 22z" fill="#fff"/>',"HOT"]];
 V.games=()=>{
-  $("#view").innerHTML=GAMES.map(([id,i,n,d,c])=>`<button class="gcard pop" data-g="${id}" style="background:linear-gradient(120deg,${c})"><b>${i}</b><span>${n}<small>${d}</small></span></button>`).join("");
+  $("#view").innerHTML=`<div class="two">${GAMES.map(([id,n,a,c,art,tag])=>`<button class="tile pop" data-g="${id}" style="background:linear-gradient(135deg,${a},${c})"><svg viewBox="0 0 200 147">${art}</svg><b>${n}</b>${tag?`<u>${tag}</u>`:""}</button>`).join("")}</div>`;
   document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.g)});
+};
+
+/* ---- апгрейдер ---- */
+V.upgrade=()=>{
+  let item=null,target=null,busy=false,angle=0;const my=gen;
+  $("#view").innerHTML=`<div class="box" id="ub"><div id="ring"><div id="needle"></div><div id="pct"></div></div><div id="pair" class="row"></div></div>
+  <div class="row">${[75,50,30,10,3].map(p=>`<button data-p="${p}" style="padding:8px 0">${p}%</button>`).join("")}</div>
+  <button class="main" id="act">Апгрейд</button><h4>Ваш подарок</h4><div class="grid pick" id="mine"></div><h4>Что хотите получить</h4><div class="grid pick" id="all"></div>`;
+  const own=()=>S.me.inv.find(x=>x.id===item), P=id=>S.gifts[id].price;
+  const chance=()=>own()&&target?Math.min(.8,.95*P(own().gift)/P(target)):0;
+  function paint(){
+    if(!own()){item=null;target=null}
+    if(target&&own()&&P(target)<=P(own().gift))target=null;
+    const c=chance();
+    $("#ring").style.background=`conic-gradient(#2ed47a 0 ${c*360}deg,#2b2f4a 0)`;
+    $("#pct").innerHTML=c?`${(c*100).toFixed(1)}%<span class="mut">шанс</span>`:`<span class="mut">выберите подарки</span>`;
+    $("#pair").innerHTML=(own()?giftHTML(own().gift):"<div></div>")+(target?giftHTML(target):"<div></div>");
+    $("#mine").innerHTML=S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-i="${x.id}" class="${x.id===item?"sel":""}">${giftHTML(x.gift)}</div>`).join("")||'<div class="mut" style="grid-column:1/-1">Пока пусто: откройте кейс</div>';
+    const min=own()?P(own().gift):0;
+    $("#all").innerHTML=Object.keys(S.gifts).filter(id=>P(id)>min).sort((a,b)=>P(a)-P(b)).map(id=>`<div data-to="${id}" class="${id===target?"sel":""}">${giftHTML(id)}</div>`).join("");
+    document.querySelectorAll("[data-i]").forEach(e=>e.onclick=()=>{if(busy)return;item=+e.dataset.i;SFX.click();paint()});
+    document.querySelectorAll("[data-to]").forEach(e=>e.onclick=()=>{if(busy)return;target=e.dataset.to;SFX.click();paint()});
+    $("#act").disabled=busy||!c;
+  }
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
+    if(busy)return;if(!own())return toast("Сначала выберите свой подарок");
+    const want=b.dataset.p/100, list=Object.keys(S.gifts).filter(id=>P(id)>P(own().gift));
+    target=list.sort((a,b)=>Math.abs(.95*P(own().gift)/P(a)-want)-Math.abs(.95*P(own().gift)/P(b)-want))[0]||null;SFX.click();paint();
+  });
+  $("#act").onclick=async()=>{
+    if(busy)return;busy=true;paint();
+    const r=await api("upgrade",{item,target});if(!r){busy=false;return paint()}
+    const n=$("#needle");angle=Math.ceil(angle/360)*360+360*5+r.roll*360;
+    n.style.transition="transform 4.5s cubic-bezier(.12,.7,.1,1)";n.style.transform=`rotate(${angle}deg)`;
+    let d=60,t=0;(function tk(){if(my!==gen||t>4000)return;SFX.tick();d*=1.11;t+=d;setTimeout(tk,d)})();
+    setTimeout(async()=>{
+      if(my!==gen)return refresh();
+      if(r.win)celebrate("Улучшено: "+S.gifts[r.target].name);else{SFX.lose();haptic("error");toast("Не повезло");$("#ub").className="box shake"}
+      await refresh();busy=false;item=null;target=null;if(my===gen){$("#ub").className="box";paint()}
+    },4600);
+  };
+  paint();
 };
 
 /* ---- бонусы: адвент-календарь ---- */
@@ -402,7 +469,8 @@ async function admin(p){
   ${a.users.map(x=>`<div class="pl" data-u="${x.id}"><span>${x.banned?"⛔ ":""}${esc(x.name)} <span class="mut">${x.id}</span></span><span>${fmt(x.rub)} ₽ · ${fmt(x.gram)} G</span></div>`).join("")}</div>
   <div class="box"><b>Настройки</b><div class="row"><label>Курс: 1 GRAM = ₽<input id="rate" type="number" value="${a.rate}"></label></div>
   <label><input type="checkbox" id="bots" style="width:auto" ${a.bots?"checked":""}> Демо-боты в рулетке</label><div class="row"><button id="sv">Сохранить</button></div></div>
-  <div class="box"><b>Подарки</b><div class="mut">[id, название, цена ₽, значок, цвет, https-картинка]</div><textarea id="jg">${esc(a.gifts.map(g=>JSON.stringify(g)).join(",\n"))}</textarea>
+  <div class="box"><b>Своя картинка подарка</b><div class="row"><select id="ug">${a.gifts.map(g=>`<option value="${esc(g[0])}">${esc(g[1])}</option>`).join("")}</select></div><div class="row"><input id="uf" type="file" accept="image/png,image/jpeg,image/webp"></div><button id="ub2" style="width:100%">Загрузить</button><p><button id="rst">Вернуть стандартные кейсы и подарки</button></p>
+  <b>Подарки</b><div class="mut">[id, название, цена ₽, значок, цвет, картинка]</div><textarea id="jg">${esc(a.gifts.map(g=>JSON.stringify(g)).join(",\n"))}</textarea>
   <b>Кейсы</b><div class="mut">[id, название, цена ₽, {подарок: шанс}]</div><textarea id="jc">${esc(a.cases.map(c=>JSON.stringify(c)).join(",\n"))}</textarea><button class="main" id="sc">Сохранить кейсы и подарки</button></div>`;
   const v=id=>$("#"+id).value, run=async o=>{await admin(o);refresh()};
   $("#padd").onclick=()=>run({act:"promo_add",code:v("pc"),amount:v("pa"),cur:v("pu"),uses:v("pn")});
@@ -415,6 +483,9 @@ async function admin(p){
   $("#give").onclick=()=>run({act:"give",uid:v("gu"),amount:v("ga"),cur:v("gc")});
   $("#ban").onclick=()=>run({act:"ban",uid:v("gu")});
   $("#sv").onclick=()=>run({act:"settings",rate:v("rate"),bots:$("#bots").checked});
+  $("#ub2").onclick=()=>{const f=$("#uf").files[0];if(!f||f.size>1e6)return toast("Выберите картинку до 1 МБ");
+    const rd=new FileReader();rd.onload=()=>run({act:"upload",gift:v("ug"),data:rd.result});rd.readAsDataURL(f)};
+  $("#rst").onclick=()=>{if(confirm("Сбросить кейсы и подарки?"))run({act:"content_reset"})};
   $("#sc").onclick=()=>{let g,c;try{g=JSON.parse(`[${v("jg")}]`);c=JSON.parse(`[${v("jc")}]`)}catch(e){return toast("Ошибка в тексте: проверьте запятые и кавычки")}run({act:"content",gifts:g,cases:c})};
 }
 

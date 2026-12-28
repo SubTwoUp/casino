@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Демо-казино на «NFT-подарках»: мини-приложение Telegram + бот.
 Только игровой баланс: ни пополнений, ни вывода. Нужен лишь Python 3.10+."""
-import hashlib, hmac, json, math, os, random, sqlite3, threading, time
+import base64, hashlib, hmac, json, math, os, random, re, sqlite3, threading, time
 import urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +25,7 @@ ADMINS = {int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "")
 DEV = os.getenv("DEV_MODE") == "1"          # вход без Telegram, только localhost
 PORT = int(os.getenv("PORT", "8080"))
+UPLOADS = Path(os.getenv("DB_PATH", str(ROOT / "casino.db"))).parent / "uploads"   # на Railway это диск /data
 RNG = random.SystemRandom()
 LOCK = threading.RLock()
 CUR = ("rub", "gram")
@@ -96,24 +97,53 @@ DEFAULTS = {
     "advent": {"start": "2026-12-28", "rewards": [
         ["rub", 50], ["rub", 75], ["gift", "heart"], ["gram", 1], ["rub", 150], ["gift", "rose"], ["rub", 200],
         ["gram", 2], ["gift", "cake"], ["rub", 300], ["gift", "rocket"], ["gram", 3], ["rub", 500], ["gift", "ring"]]},
-    "gifts": [  # id, название, цена в рублях, значок, цвет, своя картинка (URL)
-        ["bear", "Мишка", 50, "🧸", "#8d6e63", ""], ["heart", "Сердце", 90, "💝", "#ec407a", ""],
-        ["rose", "Роза", 150, "🌹", "#e53935", ""], ["cake", "Торт", 250, "🎂", "#ffb74d", ""],
-        ["rocket", "Ракета", 450, "🚀", "#42a5f5", ""], ["cup", "Кубок", 800, "🏆", "#fbc02d", ""],
-        ["ring", "Кольцо", 1500, "💍", "#26c6da", ""], ["gem", "Алмаз", 3500, "💎", "#7e57c2", ""],
-        ["crown", "Корона", 9000, "👑", "#ff8f00", ""], ["dragon", "Дракон", 25000, "🐉", "#00c853", ""],
-    ],
+    "gifts": [  # id, название, цена в рублях, значок, цвет, своя картинка
+        ["bear", "Мишка", 50, "🎁", "#8d6e63", ""],
+        ["lolly", "Леденец", 70, "🎁", "#ec407a", ""],
+        ["heart", "Сердце", 90, "🎁", "#ec407a", ""],
+        ["cupcake", "Капкейк", 120, "🎁", "#f06292", ""],
+        ["rose", "Роза", 150, "🎁", "#e53935", ""],
+        ["star", "Звезда", 200, "🎁", "#fbc02d", ""],
+        ["cake", "Торт", 250, "🎁", "#ffb74d", ""],
+        ["potion", "Зелье", 320, "🎁", "#ab47bc", ""],
+        ["globe", "Снежный шар", 380, "🎁", "#64b5f6", ""],
+        ["rocket", "Ракета", 450, "🎁", "#42a5f5", ""],
+        ["cat", "Кот", 550, "🎁", "#7e6cf0", ""],
+        ["bear_love", "Мишка Love", 650, "🎁", "#ff5fa2", ""],
+        ["cup", "Кубок", 800, "🎁", "#fbc02d", ""],
+        ["bear_snow", "Снежный мишка", 1000, "🎁", "#8ecbff", ""],
+        ["lamp", "Лампа джинна", 1200, "🎁", "#ffa726", ""],
+        ["ring", "Кольцо", 1500, "🎁", "#26c6da", ""],
+        ["ring_love", "Кольцо любви", 1900, "🎁", "#ff7ac0", ""],
+        ["orb", "Шар судьбы", 2300, "🎁", "#26c6da", ""],
+        ["ring_emerald", "Изумрудное кольцо", 2800, "🎁", "#35c97a", ""],
+        ["gem", "Алмаз", 3500, "🎁", "#7e57c2", ""],
+        ["mask", "Ледяная маска", 4200, "🎁", "#8fd0ff", ""],
+        ["ring_ruby", "Рубиновое кольцо", 5000, "🎁", "#ff4466", ""],
+        ["ring_frost", "Морозное кольцо", 6000, "🎁", "#aee4ff", ""],
+        ["bear_angel", "Мишка-ангел", 7500, "🎁", "#5aa9ff", ""],
+        ["crown", "Корона", 9000, "🎁", "#ff8f00", ""],
+        ["gem_blue", "Сапфир", 11000, "🎁", "#38b6ff", ""],
+        ["bear_hell", "Адский мишка", 13000, "🎁", "#ff5a1f", ""],
+        ["gem_green", "Изумруд", 16000, "🎁", "#2ed573", ""],
+        ["bear_boss", "Мишка-босс", 20000, "🎁", "#a06bff", ""],
+        ["dragon", "Дракон", 25000, "🎁", "#00c853", ""],
+        ["ring_shadow", "Кольцо тьмы", 35000, "🎁", "#8a4dff", ""],
+        ["gem_red", "Кровавый рубин", 50000, "🎁", "#ff4757", ""],
+        ["bear_gold", "Золотой мишка", 80000, "🎁", "#ffc233", ""]],
     "cases": [  # id, название, цена в рублях, {подарок: вес}
-        ["start", "Стартовый", 110, {"bear": 45, "heart": 30, "rose": 15, "cake": 7, "rocket": 2.5, "cup": .5}],
-        ["gold", "Золотой", 450, {"rose": 33, "cake": 28, "rocket": 22, "cup": 11, "ring": 5, "gem": 1}],
-        ["vip", "VIP", 1750, {"rocket": 30, "cup": 28, "ring": 25, "gem": 13, "crown": 3.6, "dragon": .4}],
-    ],
+        ["farm", "Farm", 110, {"bear": 43.92, "lolly": 28.359, "cupcake": 14.073, "star": 7.244, "potion": 3.932, "cat": 1.945, "ring": 0.528}],
+        ["bears", "Bears", 150, {"bear": 93.661, "bear_love": 3.794, "bear_snow": 2.214, "bear_angel": 0.178, "bear_hell": 0.09, "bear_boss": 0.052, "bear_gold": 0.009}],
+        ["winter", "Winter", 230, {"lolly": 84.252, "globe": 11.065, "bear_snow": 3.465, "mask": 0.619, "ring_frost": 0.404, "gem_blue": 0.195}],
+        ["rings", "Rings", 340, {"heart": 91.626, "ring": 3.132, "ring_love": 2.358, "ring_emerald": 1.481, "ring_ruby": 0.738, "ring_frost": 0.593, "ring_shadow": 0.071}],
+        ["hell", "Hell", 490, {"rose": 65.037, "potion": 27.211, "lamp": 5.951, "ring_ruby": 1.153, "bear_hell": 0.384, "dragon": 0.181, "gem_red": 0.082}],
+        ["heaven", "Heaven", 530, {"star": 64.922, "globe": 30.053, "orb": 3.464, "bear_angel": 0.839, "crown": 0.674, "bear_gold": 0.049}]],
 }
 
 
 def cfg(k):
     r = q1("SELECT v FROM kv WHERE k=?", k)
-    return json.loads(r["v"]) if r else DEFAULTS[k]
+    return json.loads(r["v"] if r else json.dumps(DEFAULTS[k]))   # всегда копия
 
 
 def set_cfg(k, v):
@@ -121,7 +151,8 @@ def set_cfg(k, v):
 
 
 def gifts():
-    return {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4], "img": g[5]}
+    return {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4],
+                   "img": g[5] or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
             for g in cfg("gifts")}
 
 
@@ -576,6 +607,44 @@ def admin_extra(act, p):
     return True
 
 
+# ---------- апгрейдер ----------
+def upgrade(u, p):
+    g = gifts()
+    r = q1("SELECT * FROM inv WHERE id=? AND uid=?", p.get("item"), u["id"])
+    target = p.get("target")
+    if not r or r["gift"] not in g:
+        raise Err("Выберите свой подарок")
+    if target not in g or g[target]["price"] <= g[r["gift"]]["price"]:
+        raise Err("Выберите подарок дороже")
+    chance = min(0.8, 0.95 * g[r["gift"]]["price"] / g[target]["price"])
+    DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
+    roll = RNG.random()
+    if roll < chance:
+        DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], target))
+    return {"win": roll < chance, "roll": roll, "chance": chance, "target": target}
+
+
+# ---------- свои картинки ----------
+def save_image(gift_id, data_url):
+    try:
+        raw = base64.b64decode(str(data_url).split(",", 1)[1], validate=True)
+    except Exception:
+        raise Err("Не удалось прочитать файл")
+    ext = ("png" if raw.startswith(b"\x89PNG") else "jpg" if raw.startswith(b"\xff\xd8\xff")
+           else "webp" if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP" else None)
+    if not ext or len(raw) > 1_000_000:
+        raise Err("Нужна картинка PNG, JPG или WEBP до 1 МБ")
+    gl = cfg("gifts")
+    g = next((x for x in gl if x[0] == gift_id), None)
+    if not g:
+        raise Err("Нет такого подарка")
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
+    (UPLOADS / name).write_bytes(raw)
+    g[5] = "/u/" + name
+    set_cfg("gifts", gl)
+
+
 # ---------- админка ----------
 def admin(u, p):
     if u["id"] not in ADMINS:
@@ -602,6 +671,10 @@ def admin(u, p):
             raise Err("Неверный курс")
         set_cfg("gram_rate", rate)
         set_cfg("bots", bool(p.get("bots")))
+    elif act == "upload":
+        save_image(p.get("gift"), p.get("data"))
+    elif act == "content_reset":
+        DB.execute("DELETE FROM kv WHERE k IN ('gifts','cases')")
     elif act == "content":
         gl, cl = p["gifts"], p["cases"]
         ids = {g[0] for g in gl}
@@ -626,7 +699,7 @@ def admin(u, p):
             "rate": cfg("gram_rate"), "bots": cfg("bots"), "gifts": cfg("gifts"), "cases": cfg("cases")}
 
 
-API = {"bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
+API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
        "state": state, "open": open_case, "sell": sell,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
@@ -671,10 +744,24 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def do_GET(self):
+        m = re.fullmatch(r"/u/([0-9a-f]{24}\.(png|jpg|webp))", self.path)
+        if not m:
+            return super().do_GET()
+        f = UPLOADS / m.group(1)
+        if not f.exists():
+            return self.send_error(404)
+        body = f.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/" + m.group(2).replace("jpg", "jpeg"))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self):
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 <= size <= 100_000:
+            if not 0 <= size <= (1_500_000 if self.path == "/api/admin" else 100_000):
                 raise Err("Слишком большой запрос")
             params = json.loads(self.rfile.read(size) or b"{}")
             if DEV:
