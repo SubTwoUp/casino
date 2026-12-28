@@ -3,6 +3,7 @@
 Только игровой баланс: ни пополнений, ни вывода. Нужен лишь Python 3.10+."""
 import hashlib, hmac, json, math, os, random, sqlite3, threading, time
 import urllib.parse, urllib.request
+from datetime import date, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -43,6 +44,9 @@ CREATE TABLE IF NOT EXISTS inv(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER
 CREATE TABLE IF NOT EXISTS promo(code TEXT PRIMARY KEY, amount INTEGER, cur TEXT, uses INTEGER, used INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS promo_used(code TEXT, uid INTEGER, PRIMARY KEY(code, uid));
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS advent(season TEXT, uid INTEGER, day INTEGER, PRIMARY KEY(season, uid, day));
+CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, descr TEXT, link TEXT, channel TEXT, amount INTEGER, cur TEXT);
+CREATE TABLE IF NOT EXISTS task_done(task INTEGER, uid INTEGER, status TEXT, note TEXT, PRIMARY KEY(task, uid));
 """)
 
 
@@ -89,6 +93,9 @@ def take(uid, cur, amount):
 DEFAULTS = {
     "gram_rate": 150,       # сколько рублей стоит 1 грам
     "bots": True,           # демо-боты в рулетке
+    "advent": {"start": "2026-12-28", "rewards": [
+        ["rub", 50], ["rub", 75], ["gift", "heart"], ["gram", 1], ["rub", 150], ["gift", "rose"], ["rub", 200],
+        ["gram", 2], ["gift", "cake"], ["rub", 300], ["gift", "rocket"], ["gram", 3], ["rub", 500], ["gift", "ring"]]},
     "gifts": [  # id, название, цена в рублях, значок, цвет, своя картинка (URL)
         ["bear", "Мишка", 50, "🧸", "#8d6e63", ""], ["heart", "Сердце", 90, "💝", "#ec407a", ""],
         ["rose", "Роза", 150, "🌹", "#e53935", ""], ["cake", "Торт", 250, "🎂", "#ffb74d", ""],
@@ -457,6 +464,118 @@ def make_promo(code, amount, cur, uses):
     DB.execute("INSERT INTO promo(code,amount,cur,uses) VALUES(?,?,?,?)", (code, cents(amount), check_cur(cur), uses))
 
 
+# ---------- адвент-календарь ----------
+def today():
+    return datetime.now(timezone(timedelta(hours=3))).date()   # по Москве
+
+
+def bonus(u, p):
+    a = cfg("advent")
+    start = date.fromisoformat(a["start"])
+    passed = (today() - start).days + 1
+    done = {r["day"] for r in q("SELECT day FROM advent WHERE season=? AND uid=?", a["start"], u["id"])}
+    return {"days": [{"n": i, "date": (start + timedelta(i - 1)).strftime("%d.%m"), "open": i <= passed,
+                      "today": i == passed, "reward": r if i in done else None}
+                     for i, r in enumerate(a["rewards"], 1)]}
+
+
+def advent_open(u, p):
+    a, day = cfg("advent"), int(p.get("day", 0))
+    passed = (today() - date.fromisoformat(a["start"])).days + 1
+    if not 1 <= day <= min(passed, len(a["rewards"])):
+        raise Err("Этот день ещё закрыт")
+    if q1("SELECT 1 FROM advent WHERE season=? AND uid=? AND day=?", a["start"], u["id"], day):
+        raise Err("Уже открыто")
+    kind, val = a["rewards"][day - 1]
+    if kind == "gift":
+        if val not in gifts():
+            raise Err("Подарок удалён, напишите админу")
+        DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], val))
+    else:
+        add(u["id"], kind, cents(val))
+    DB.execute("INSERT INTO advent VALUES(?,?,?)", (a["start"], u["id"], day))
+    return {"reward": [kind, val]}
+
+
+# ---------- задания ----------
+def tasks_list(u, p):
+    done = {r["task"]: r["status"] for r in q("SELECT * FROM task_done WHERE uid=?", u["id"])}
+    return {"tasks": [{**dict(t), "amount": t["amount"] / 100, "status": done.get(t["id"])}
+                      for t in q("SELECT * FROM tasks ORDER BY id DESC")]}
+
+
+def is_member(uid, params):
+    """Проверка подписки. Идёт вне общего замка, чтобы не тормозить игры."""
+    with LOCK:
+        t = q1("SELECT channel FROM tasks WHERE id=?", params.get("id"))
+    if not t or not t["channel"]:
+        return False
+    try:
+        m = tg("getChatMember", chat_id=t["channel"], user_id=uid)
+    except Exception:
+        raise Err("Не удалось проверить подписку: бот должен быть админом канала")
+    return m["status"] in ("creator", "administrator", "member") or bool(m.get("is_member"))
+
+
+def task_claim(u, p):
+    t = q1("SELECT * FROM tasks WHERE id=?", p.get("id"))
+    if not t:
+        raise Err("Задание не найдено")
+    if q1("SELECT 1 FROM task_done WHERE task=? AND uid=?", t["id"], u["id"]):
+        raise Err("Уже выполнено или на проверке")
+    if t["channel"]:
+        if not p.get("_member"):
+            raise Err("Вы ещё не подписались на канал")
+        add(u["id"], t["cur"], t["amount"])
+        status = "done"
+    else:
+        status = "pending"
+    note = str(p.get("note") or "")[:200]
+    DB.execute("INSERT INTO task_done VALUES(?,?,?,?)", (t["id"], u["id"], status, note))
+    return {"status": status, "amount": t["amount"] / 100, "cur": t["cur"]}
+
+
+def admin_extra(act, p):
+    if act == "task_add":
+        title, link = str(p["title"]).strip()[:80], str(p.get("link") or "").strip()
+        channel = str(p.get("channel") or "").strip()
+        if not title:
+            raise Err("Введите название")
+        if channel:
+            channel = "@" + channel.removeprefix("https://t.me/").lstrip("@").strip("/")
+            link = link or "https://t.me/" + channel[1:]
+        if link and not link.startswith("https://"):
+            raise Err("Ссылка должна начинаться с https://")
+        DB.execute("INSERT INTO tasks(title,descr,link,channel,amount,cur) VALUES(?,?,?,?,?,?)",
+                   (title, str(p.get("descr") or "")[:300], link, channel, cents(p["amount"]), check_cur(p["cur"])))
+    elif act == "task_del":
+        DB.execute("DELETE FROM tasks WHERE id=?", (p["id"],))
+        DB.execute("DELETE FROM task_done WHERE task=?", (p["id"],))
+    elif act in ("task_ok", "task_no"):
+        r = q1("SELECT t.amount, t.cur FROM task_done d JOIN tasks t ON t.id=d.task "
+               "WHERE d.task=? AND d.uid=? AND d.status='pending'", p["id"], p["uid"])
+        if not r:
+            raise Err("Заявка уже обработана")
+        if act == "task_ok":
+            add(int(p["uid"]), r["cur"], r["amount"])
+            DB.execute("UPDATE task_done SET status='done' WHERE task=? AND uid=?", (p["id"], p["uid"]))
+        else:
+            DB.execute("DELETE FROM task_done WHERE task=? AND uid=?", (p["id"], p["uid"]))
+    elif act == "advent":
+        start, rewards = str(p["start"]).strip(), p["rewards"]
+        date.fromisoformat(start)
+        if not 1 <= len(rewards) <= 31:
+            raise Err("В календаре от 1 до 31 дня")
+        for kind, val in rewards:
+            if not (kind == "gift" and val in gifts()):
+                check_cur(kind)
+                cents(val)
+        set_cfg("advent", {"start": start, "rewards": rewards})
+    else:
+        return False
+    return True
+
+
 # ---------- админка ----------
 def admin(u, p):
     if u["id"] not in ADMINS:
@@ -494,16 +613,21 @@ def admin(u, p):
                 raise Err("Проверьте кейс " + str(c[0]))
         set_cfg("gifts", gl)
         set_cfg("cases", cl)
-    elif act != "get":
+    elif not admin_extra(act, p) and act != "get":
         raise Err("Неизвестное действие")
-    return {"promos": [{**dict(r), "amount": r["amount"] / 100} for r in q("SELECT * FROM promo")],
+    return {"advent": cfg("advent"),
+            "tasks": [{**dict(t), "amount": t["amount"] / 100} for t in q("SELECT * FROM tasks ORDER BY id DESC")],
+            "pending": [dict(r) for r in q("SELECT d.task, d.uid, d.note, t.title, u.name FROM task_done d "
+                        "JOIN tasks t ON t.id=d.task JOIN users u ON u.id=d.uid WHERE d.status='pending' LIMIT 100")],
+            "promos": [{**dict(r), "amount": r["amount"] / 100} for r in q("SELECT * FROM promo")],
             "users": [{**dict(r), "rub": r["rub"] / 100, "gram": r["gram"] / 100}
                       for r in q("SELECT * FROM users ORDER BY rowid DESC LIMIT 200")],
             "total": q1("SELECT count(*) c FROM users")["c"],
             "rate": cfg("gram_rate"), "bots": cfg("bots"), "gifts": cfg("gifts"), "cases": cfg("cases")}
 
 
-API = {"state": state, "open": open_case, "sell": sell,
+API = {"bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
+       "state": state, "open": open_case, "sell": sell,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
        "crash": crash_state, "crash_bet": crash_bet, "crash_cash": crash_cash,
@@ -513,6 +637,8 @@ API = {"state": state, "open": open_case, "sell": sell,
 
 def call(name, uid, uname, params):
     """Один запрос = одна транзакция под общим замком."""
+    if name == "task_claim":
+        params = {**params, "_member": is_member(uid, params)}
     with LOCK:
         u = touch(uid, uname)
         if u["banned"]:

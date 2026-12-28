@@ -10,7 +10,26 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 60% at 50% 0,#1d1a3a,var(--bg));background-attachment:fixed;color:#fff;font:15px system-ui,sans-serif;padding:0 12px 90px}
 header{display:flex;gap:8px;align-items:center;padding:12px 0;position:sticky;top:0;z-index:5;background:#121326ee}
-.demo{font-size:11px;font-weight:800;color:#000;background:#ffd166;border-radius:6px;padding:3px 6px}
+.brand{font-size:19px;font-weight:900;letter-spacing:-.5px;background:linear-gradient(90deg,#8f7bff,#ff6bd6,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gcard{width:100%;text-align:left;padding:18px;margin:6px 0;display:flex;gap:14px;align-items:center;border:0;border-radius:18px}
+.gcard b{font-size:34px}.gcard span{font-size:18px}.gcard small{display:block;font-weight:400;opacity:.85;font-size:12px}
+.advent{position:relative;overflow:hidden;border-radius:22px;padding:14px 10px;background:linear-gradient(#0e2a5c,#14532d 140%);border:2px solid #ffd166;box-shadow:0 0 24px #ffd16644}
+.advent h2{text-align:center;margin:4px 0;color:#ffe8a3;text-shadow:0 0 12px #ffb703}
+.garland{display:flex;justify-content:space-between;margin:0 -4px 10px;border-top:2px solid #1b7a43}
+.garland i{width:9px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 3px var(--c);animation:blink 1.4s infinite alternate}
+@keyframes blink{to{opacity:.25}}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative;z-index:1}
+.day{aspect-ratio:1;padding:2px;position:relative;border:2px solid #ffd166;background:linear-gradient(135deg,#c1121f,#780000);font-size:22px;overflow:hidden}
+.day:nth-child(even){background:linear-gradient(135deg,#1b8a4b,#0b4d29)}
+.day:before,.day:after{content:"";position:absolute;background:#ffd16655}.day:before{left:46%;top:0;bottom:0;width:8%}.day:after{top:46%;left:0;right:0;height:8%}
+.day em{position:relative;z-index:1;font-style:normal;font-weight:900;text-shadow:0 2px 4px #000;display:block}.day small{position:relative;z-index:1;display:block;font-size:10px;font-weight:400}
+.day:disabled{opacity:1}.day.lock{filter:saturate(.5) brightness(.8)}.day.now{animation:glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 18px 6px #ffd166}}
+.day.got{background:#fff6dc;color:#4a2a00}.day.got:before,.day.got:after{display:none}.day.got em{text-shadow:none;font-size:14px}.day.got img{width:42px}
+.day.opening{animation:door .5s}@keyframes door{50%{transform:rotateY(90deg)}}
+.snow{position:absolute;top:-12px;color:#fff;pointer-events:none;animation:snow linear infinite}@keyframes snow{to{transform:translateY(760px) rotate(360deg)}}
+.gift i img{height:64px;border-radius:12px}.gift i{height:68px!important}
+.cover{display:flex;justify-content:center;margin:4px 0 10px}.cover img{width:84px;height:84px;border-radius:16px;margin:0 -10px;box-shadow:0 6px 16px #0009;border:2px solid #fff3}
+.cover img:nth-child(2){width:104px;height:104px;margin-top:-10px;z-index:1}
 #bal{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700}
 button,input,select,textarea{font:inherit;color:#fff;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}
 button{cursor:pointer;font-weight:700;transition:transform .1s,opacity .2s}button:active{transform:scale(.94)}button:disabled{opacity:.4}
@@ -22,7 +41,7 @@ input{width:100%;min-width:0}textarea{width:100%;height:160px;font:12px monospac
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
 .mut{color:var(--mut);font-size:13px}
 .gift{border-radius:14px;padding:8px 4px;text-align:center;background:linear-gradient(160deg,var(--c),#15172a 85%);border:1px solid var(--c);font-size:12px}
-.gift i{display:block;font-style:normal;font-size:36px;height:46px}.gift img{height:42px;max-width:100%}
+.gift i{display:block;font-style:normal;font-size:36px}.gift img{max-width:100%}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#121426;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
 nav button{flex:1;border:0;background:none;padding:4px 0;font-size:10px;color:var(--mut)}nav button b{display:block;font-size:20px}nav button.on{color:#fff}
 #toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-20px);opacity:0;pointer-events:none;background:#222642;border-radius:12px;padding:10px 16px;z-index:20;transition:.25s;width:max-content;max-width:90%;text-align:center}
@@ -50,7 +69,7 @@ canvas{width:100%;display:block;border-radius:12px}
 </style>
 </head>
 <body>
-<header><span class="demo">ДЕМО</span><button id="snd">🔊</button><button id="curb">₽</button><div id="bal">…</div></header>
+<header><span class="brand">SubTwoUp</span><button id="snd">🔊</button><button id="curb">₽</button><div id="bal">…</div></header>
 <main id="view"></main>
 <div id="toast"></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -97,8 +116,12 @@ async function api(name,p={},quiet){
 }
 async function refresh(){const s=await api("state");if(s){S=s;bal()}return s}
 function bal(){$("#bal").textContent=fmt(S.me[cur])+" "+sym(cur);$("#curb").textContent=cur==="rub"?"₽ ⇄":"GRAM ⇄"}
+const ART=["bear","heart","rose","cake","rocket","cup","ring","gem","crown","dragon"];
+const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
+  if(/^https:\/\//.test(g.img||""))return `<img src="${esc(g.img)}" alt="">`;
+  return ART.includes(id)?`<img src="gifts/${id}.svg" alt="">`:esc(g.icon)};
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
-  const pic=/^https:\/\//.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon);
+  const pic=picHTML(id);
   return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i>${esc(g.name)}<br><b>${price(g.price)}</b>${extra}</div>`};
 const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button></div>`;
 function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SFX.click();$("#bet").value=+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
@@ -108,7 +131,7 @@ const getBet=()=>lastBet[cur]=+$("#bet").value;
 const V={};
 V.cases=()=>{
   $("#view").innerHTML=S.cases.map((c,i)=>{const top=Object.keys(c[3]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price).slice(0,3);
-    return `<div class="box"><h3 style="margin:0 0 8px">🎁 ${esc(c[1])}</h3><div class="grid">${top.map(id=>giftHTML(id)).join("")}</div>
+    return `<div class="box"><h3 style="margin:0 0 8px;text-align:center">${esc(c[1])}</h3><div class="cover">${[top[1],top[0],top[2]].filter(Boolean).map(picHTML).join("")}</div><div class="grid">${top.map(id=>giftHTML(id)).join("")}</div>
     <div class="row"><button class="main" data-c="${i}">Смотреть · ${price(c[2])}</button></div></div>`}).join("");
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>caseModal(S.cases[b.dataset.c]));
 };
@@ -300,10 +323,55 @@ V.roulette=()=>{
   poll();
 };
 
+/* ---- все игры ---- */
+const GAMES=[["crash","🚀","Краш","Заберите до взрыва","#5b3df5,#b14dff"],["mines","💣","Мины","Ищите кристаллы","#0f766e,#22c55e"],
+  ["hilo","🃏","Хило","Выше или ниже","#b91c5c,#ff6b6b"],["roulette","🎡","Рулетка","Общий банк с людьми","#b45309,#f59e0b"]];
+V.games=()=>{
+  $("#view").innerHTML=GAMES.map(([id,i,n,d,c])=>`<button class="gcard pop" data-g="${id}" style="background:linear-gradient(120deg,${c})"><b>${i}</b><span>${n}<small>${d}</small></span></button>`).join("");
+  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.g)});
+};
+
+/* ---- бонусы: адвент-календарь ---- */
+const rewardHTML=([k,v])=>k==="gift"?picHTML(v):`+${fmt(v)} ${sym(k)}`;
+V.bonus=async()=>{
+  const my=gen;$("#view").innerHTML="";
+  const r=await api("bonus");if(!r||my!==gen)return;
+  const lights=["#ff4d6d","#ffd166","#4cc9f0","#80ed99","#c77dff"];
+  $("#view").innerHTML=`<div class="advent"><div class="garland">${Array.from({length:18},(_,i)=>`<i style="--c:${lights[i%5]};animation-delay:${i%4*.3}s"></i>`).join("")}</div>
+  <h2>🎄 Адвент-календарь 🎄</h2><div class="mut" style="text-align:center;margin-bottom:10px;color:#dbeafe">Каждый день открывается новое окошко</div>
+  <div class="days">${r.days.map(d=>d.reward?`<button class="day got" data-n="${d.n}"><em>${rewardHTML(d.reward)}</em><small>${d.date}</small></button>`
+    :`<button class="day ${d.open?(d.today?"now":""):"lock"}" data-n="${d.n}" ${d.open?"":"disabled"}><em>${d.open?"🎁":"🔒"} ${d.n}</em><small>${d.date}</small></button>`).join("")}</div>
+  ${Array.from({length:22},()=>`<span class="snow" style="left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*12}s">❄</span>`).join("")}</div>`;
+  document.querySelectorAll(".day:not(.got)").forEach(b=>b.onclick=async()=>{
+    b.disabled=true;const x=await api("advent_open",{day:+b.dataset.n});if(!x){b.disabled=false;return}
+    SFX.card();b.classList.add("opening");
+    setTimeout(()=>{if(my!==gen)return;b.className="day got";b.innerHTML=`<em>${rewardHTML(x.reward)}</em>`;
+      const [k,v]=x.reward;celebrate(k==="gift"?"Подарок: "+S.gifts[v].name:`+${fmt(v)} ${sym(k)}`);refresh()},260);
+  });
+};
+
+/* ---- задания ---- */
+V.tasks=async()=>{
+  const my=gen;$("#view").innerHTML="";
+  const r=await api("tasks");if(!r||my!==gen)return;
+  $("#view").innerHTML="<h3>Задания</h3>"+(r.tasks.map(t=>`<div class="box"><b>${esc(t.title)}</b><b style="float:right;color:var(--ok)">+${fmt(t.amount)} ${sym(t.cur)}</b>
+   <div class="mut">${esc(t.descr)}</div>
+   ${t.status?`<div class="row"><button disabled>${t.status==="done"?"✅ Выполнено":"⏳ На проверке"}</button></div>`:
+   `${t.channel?"":`<div class="row"><input id="n${t.id}" placeholder="Ответ для проверки (необязательно)"></div>`}
+   <div class="row">${t.link?`<button data-l="${esc(t.link)}">Открыть</button>`:""}<button class="green" data-t2="${t.id}">${t.channel?"Проверить подписку":"Отправить"}</button></div>`}</div>`).join("")||'<div class="box">Пока заданий нет</div>');
+  document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const u=b.dataset.l;
+    if(tgw?.initData)u.startsWith("https://t.me/")?tgw.openTelegramLink(u):tgw.openLink(u);else window.open(u,"_blank","noopener")});
+  document.querySelectorAll("[data-t2]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    const x=await api("task_claim",{id:+b.dataset.t2,note:$("#n"+b.dataset.t2)?.value});
+    if(!x){b.disabled=false;return}
+    if(x.status==="done"){celebrate(`+${fmt(x.amount)} ${sym(x.cur)}`);await refresh()}else toast("Отправлено на проверку");
+    if(my===gen)go("tasks")});
+};
+
 /* ---- профиль и админка ---- */
 V.profile=()=>{
   $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
-  <div>${fmt(S.me.rub)} ₽ · ${fmt(S.me.gram)} GRAM</div></div>
+  <div>${fmt(S.me.rub)} ₽ · ${fmt(S.me.gram)} GRAM</div><div class="mut">Баланс игровой, вывода нет</div></div>
   <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
   ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button>':""}
   <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>
@@ -319,6 +387,15 @@ async function admin(p){
   <div class="box"><b>Новый промокод</b><div class="row"><input id="pc" placeholder="КОД"><input id="pa" type="number" placeholder="Сумма"></div>
   <div class="row"><select id="pu"><option value="rub">₽</option><option value="gram">GRAM</option></select><input id="pn" type="number" placeholder="Активаций" value="1"></div><button class="main" id="padd">Создать</button>
   ${a.promos.map(x=>`<div class="pl"><span><b>${esc(x.code)}</b> ${fmt(x.amount)} ${sym(x.cur)} · ${x.used}/${x.uses}</span><button data-d="${esc(x.code)}">✕</button></div>`).join("")}</div>
+  <div class="box"><b>Новое задание</b><div class="row"><input id="tt" placeholder="Название"></div><div class="row"><input id="td" placeholder="Описание"></div>
+  <div class="row"><input id="tc" placeholder="@канал (для автопроверки подписки)"></div><div class="row"><input id="tl" placeholder="https://ссылка (необязательно)"></div>
+  <div class="row"><input id="ta" type="number" placeholder="Награда"><select id="tu"><option value="rub">₽</option><option value="gram">GRAM</option></select></div>
+  <div class="mut">С каналом: бот должен быть его админом. Без канала: вы проверяете вручную.</div><div class="row"><button class="main" id="tadd">Опубликовать</button></div>
+  ${a.tasks.map(t=>`<div class="pl"><span><b>${esc(t.title)}</b> ${fmt(t.amount)} ${sym(t.cur)} ${esc(t.channel)}</span><button data-td="${t.id}">✕</button></div>`).join("")}
+  ${a.pending.length?"<p><b>Заявки на проверку</b></p>":""}${a.pending.map(x=>`<div class="pl"><span>${esc(x.title)}<div class="mut">${esc(x.name)} ${x.uid}: ${esc(x.note)}</div></span><span><button data-ok="${x.task}:${x.uid}">✓</button> <button data-no="${x.task}:${x.uid}">✕</button></span></div>`).join("")}</div>
+  <div class="box"><b>Адвент-календарь</b><div class="row"><input id="as" type="date" value="${esc(a.advent.start)}"></div>
+  <div class="mut">Дата первого дня и награды по порядку: ["rub",100], ["gram",2] или ["gift","bear"]</div>
+  <textarea id="ar">${esc(a.advent.rewards.map(x=>JSON.stringify(x)).join(",\n"))}</textarea><button class="main" id="asave">Сохранить календарь</button></div>
   <div class="box"><b>Баланс и бан</b><div class="row"><input id="gu" type="number" placeholder="ID игрока"></div>
   <div class="row"><input id="ga" type="number" placeholder="Сумма (минус — списать)"><select id="gc"><option value="rub">₽</option><option value="gram">GRAM</option></select></div>
   <div class="row"><button id="give">Начислить</button><button id="ban">Бан / разбан</button></div>
@@ -331,6 +408,10 @@ async function admin(p){
   $("#padd").onclick=()=>run({act:"promo_add",code:v("pc"),amount:v("pa"),cur:v("pu"),uses:v("pn")});
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>run({act:"promo_del",code:b.dataset.d}));
   document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{$("#gu").value=b.dataset.u;toast("ID выбран")});
+  $("#tadd").onclick=()=>run({act:"task_add",title:v("tt"),descr:v("td"),channel:v("tc"),link:v("tl"),amount:v("ta"),cur:v("tu")});
+  document.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>run({act:"task_del",id:+b.dataset.td}));
+  for(const k of ["ok","no"])document.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{const [id,uid]=b.dataset[k].split(":");run({act:"task_"+k,id:+id,uid:+uid})});
+  $("#asave").onclick=()=>{let rw;try{rw=JSON.parse(`[${v("ar")}]`)}catch(e){return toast("Ошибка в наградах")}run({act:"advent",start:v("as"),rewards:rw})};
   $("#give").onclick=()=>run({act:"give",uid:v("gu"),amount:v("ga"),cur:v("gc")});
   $("#ban").onclick=()=>run({act:"ban",uid:v("gu")});
   $("#sv").onclick=()=>run({act:"settings",rate:v("rate"),bots:$("#bots").checked});
@@ -338,11 +419,13 @@ async function admin(p){
 }
 
 /* ---- навигация ---- */
-const TABS=[["cases","🎁","Кейсы"],["crash","🚀","Краш"],["mines","💣","Мины"],["hilo","🃏","Хило"],["roulette","🎡","Рулетка"],["profile","👤","Профиль"]];
+const TABS=[["cases","🎁","Кейсы"],["games","🎮","Игры"],["bonus","🎄","Бонусы"],["tasks","📋","Задания"],["profile","👤","Профиль"]];
 function go(t){tab=t;gen++;closeModal();
-  $("#nav").innerHTML=TABS.map(([id,i,n])=>`<button data-t="${id}" class="${id===t?"on":""}"><b>${i}</b>${n}</button>`).join("");
+  const inGame=GAMES.some(g=>g[0]===t);
+  $("#nav").innerHTML=TABS.map(([id,i,n])=>`<button data-t="${id}" class="${id===t||(inGame&&id==="games")?"on":""}"><b>${i}</b>${n}</button>`).join("");
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.t)});
-  V[t]();}
+  V[t]();
+  if(inGame){$("#view").insertAdjacentHTML("afterbegin",'<button id="back">← Все игры</button>');$("#back").onclick=()=>{SFX.click();go("games")}}}
 $("#curb").onclick=()=>{cur=cur==="rub"?"gram":"rub";localStorage.cur=cur;SFX.click();bal();go(tab)};
 $("#snd").onclick=()=>{mute=!mute;localStorage.mute=mute?"1":"0";$("#snd").textContent=mute?"🔇":"🔊";SFX.click()};
 $("#snd").textContent=mute?"🔇":"🔊";
