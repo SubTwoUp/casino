@@ -154,9 +154,14 @@ def set_cfg(k, v):
     DB.execute("INSERT OR REPLACE INTO kv VALUES(?,?)", (k, json.dumps(v, ensure_ascii=False)))
 
 
+TG_IMG = {}   # настоящие картинки подарков Telegram
+TG_EMOJI = {"🧸": "bear", "💝": "heart", "🌹": "rose", "🎂": "cake", "🚀": "rocket",
+            "💍": "ring", "💎": "gem", "🏆": "cup"}
+
+
 def gifts():
     return {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4],
-                   "img": g[5] or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
+                   "img": g[5] or TG_IMG.get(g[0]) or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
             for g in cfg("gifts")}
 
 
@@ -857,6 +862,28 @@ def bot_reply(uid, name, text):
     return "Команды: /start, /promo КОД, /id"
 
 
+def load_tg_gifts():
+    """Берёт картинки подарков через официальный Bot API и кладёт их на диск."""
+    try:
+        UPLOADS.mkdir(parents=True, exist_ok=True)
+        for gift in tg("getAvailableGifts")["gifts"]:
+            st = gift["sticker"]
+            gid = TG_EMOJI.get(st.get("emoji"))
+            thumb = st.get("thumbnail")
+            if not gid or gid in TG_IMG or not thumb:
+                continue
+            path = tg("getFile", file_id=thumb["file_id"])["file_path"]
+            with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
+                raw = r.read(1_000_000)
+            ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw.startswith(b"\xff\xd8") else "webp"
+            name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
+            (UPLOADS / name).write_bytes(raw)
+            TG_IMG[gid] = "/u/" + name
+        print("Картинки подарков Telegram:", len(TG_IMG))
+    except Exception as e:
+        print("Подарки Telegram:", type(e).__name__)     # без токена в логах
+
+
 def bot_loop():
     offset = 0
     while True:
@@ -880,6 +907,7 @@ if __name__ == "__main__":
     threading.Thread(target=game_loop, daemon=True).start()
     threading.Thread(target=rate_loop, daemon=True).start()
     if TOKEN:
+        threading.Thread(target=load_tg_gifts, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
