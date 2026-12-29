@@ -187,6 +187,8 @@ body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #
 .case{padding:6px;border-color:#3d2a24;background:#1b1416}.case .art.own{aspect-ratio:466/376;border-radius:14px}
 .cbar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 2px 2px 6px}.cbar .cname{padding:0;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .case .cbar .price{margin:0;padding:7px 10px;font-size:13px;flex:none}
+.phead{text-align:center;padding:8px 0 14px}.bigava{width:116px;height:116px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:48px;font-weight:900;border:3px solid var(--a1);background:#1a1410;overflow:hidden;box-shadow:0 0 30px color-mix(in srgb,var(--a1) 45%,transparent)}
+.bigava img{width:100%;height:100%;object-fit:cover}.bigbal{font-size:40px;font-weight:900;color:var(--a2);margin-bottom:6px}.curpick{justify-content:center;margin:10px 0 0}.curpick button{min-width:56px}
 </style>
 </head>
 <body>
@@ -263,7 +265,7 @@ function skin(){const u=S.ui||{}, r=document.documentElement.style;
   $(".brand").innerHTML=u.brand?esc(u.brand):"Sub<b>UP</b>";
   $("#banner").innerHTML=(u.banner_img?`<img src="${esc(u.banner_img)}" alt="">`:"")+(u.banner?`<p>${esc(u.banner)}</p>`:"");
   $("#banner").style.display=(u.banner||u.banner_img)&&["games","cases"].includes(tab)?"block":"none"}
-function bal(){skin();$("#bal").textContent=fmt(S.me[cur])+" ⌄";$("#curb i").textContent=sym(cur);$("#ava").textContent=(S.me.name||"?")[0].toUpperCase();
+function bal(){skin();$("#bal").textContent=fmt(S.me[cur])+" ⌄";$("#curb i").textContent=cur==="gram"?"G":sym(cur);$("#ava").textContent=(S.me.name||"?")[0].toUpperCase();
   $("#online").textContent="● "+fmt(S.online);
   $("#live").innerHTML=`<div class="lv">LIVE<s></s></div>`+(S.drops.filter(d=>S.gifts[d.gift]).map(d=>`<div class="drop" style="--c:${esc(S.gifts[d.gift].color)}">${picHTML(d.gift)}<div><small>${esc(d.name)}</small><b>${price(S.gifts[d.gift].price)}</b></div></div>`).join("")||'<div class="drop" style="--c:#ff7a00"><div><small>Пока пусто</small><b>Открой первый кейс</b></div></div>')}
 const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
@@ -662,12 +664,15 @@ V.tasks=async()=>{
 
 /* ---- профиль и админка ---- */
 V.profile=()=>{
-  $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
-  <div>${CURS.map(c=>fmt(S.me[c])+" "+sym(c)).join(" · ")}</div><div class="mut">Баланс игровой, вывода нет</div></div>
+  const photo=tgw?.initDataUnsafe?.user?.photo_url;
+  $("#view").innerHTML=`<div class="phead"><div class="bigava">${/^https:\/\//.test(photo||"")?`<img src="${esc(photo)}" alt="">`:esc((S.me.name||"?")[0].toUpperCase())}</div>
+  <div class="bigbal">${fmt(S.me[cur])} ${sym(cur)}</div><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id} · баланс игровой</div>
+  <div class="chips curpick">${CURS.map(c=>`<button data-cur="${c}" class="${c===cur?"on":""}">${sym(c)}</button>`).join("")}</div></div>
   <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
   ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button><div class="row"><button id="bld">🧩 Конструктор кейсов и кнопок</button></div><div class="row"><button id="em">🛠 Режим создателя</button></div>':""}
   <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>${S.me.inv.some(x=>S.gifts[x.gift])?`<div class="row"><button class="green" id="sa">Продать всё за ${price(S.me.inv.reduce((s,x)=>s+(S.gifts[x.gift]?.price||0),0))}</button></div>`:""}
   <div class="grid">${S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-s="${x.id}">${giftHTML(x.gift)}</div>`).join("")}</div>`;
+  document.querySelectorAll("[data-cur]").forEach(e=>e.onclick=()=>{cur=localStorage.cur=e.dataset.cur;SFX.click();bal();go("profile")});
   if($("#sa"))$("#sa").onclick=async()=>{if(!confirm("Продать все подарки?"))return;const r=await api("sell_all",{cur});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   $("#pr").onclick=async()=>{const r=await api("promo",{code:$("#code").value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   document.querySelectorAll("[data-s]").forEach(e=>e.onclick=async()=>{if(await api("sell",{item:+e.dataset.s,cur})){SFX.gem(3);await refresh();go("profile")}});
@@ -689,7 +694,7 @@ async function admin(p){
   <div class="box"><b>Адвент-календарь</b><div class="row"><input id="as" type="date" value="${esc(a.advent.start)}"></div>
   <div class="mut">Дата первого дня и награды по порядку: ["rub",100], ["gram",2] или ["gift","bear"]</div>
   <textarea id="ar">${esc(a.advent.rewards.map(x=>JSON.stringify(x)).join(",\n"))}</textarea><button class="main" id="asave">Сохранить календарь</button></div>
-  <div class="box"><b>NFT-подарки из Telegram</b><div class="mut">ID игрока или @канал, где они лежат. Картинки без фона, цены по Fragment.</div><div class="row"><input id="ns" placeholder="ID или @канал"><button id="ni">Загрузить</button></div></div>
+  <div class="box"><b>NFT-подарки из Telegram</b><div class="mut">Впишите @юзернейм человека. Подарки появятся в кейсах и апгрейдере, цены берутся с маркета Fragment.</div><div class="row"><input id="ns" placeholder="@юзернейм"><button id="ni">Загрузить</button></div></div>
   <div class="box" id="users"><b>Баланс и бан</b><div class="row"><input id="us" placeholder="Поиск: имя или ID"></div><div class="row"><input id="gu" type="number" placeholder="ID игрока"></div>
   <div class="row"><input id="ga" type="number" placeholder="Сумма (минус — списать)"><select id="gc"><option value="rub">₽</option><option value="gram">GRAM</option><option value="usd">$</option><option value="star">⭐</option></select></div>
   <div class="row"><button id="give">Добавить</button><button id="takeb">Убавить</button><button id="ban">Бан / разбан</button></div>

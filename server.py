@@ -201,6 +201,86 @@ def nft_list():
     return json.loads(r["v"]) if r else {}
 
 
+def remember(username, uid):
+    """Запоминает, какой ID у @юзернейма (Bot API сам по юзернейму человека не ищет)."""
+    name = str(username or "").lower()
+    if not name:
+        return
+    with LOCK:
+        names = kv("unames", {})
+        if names.get(name) != uid:
+            set_cfg("unames", {**names, name: uid})
+        pending = kv("pending_nft", [])
+        if name in pending:
+            set_cfg("pending_nft", [x for x in pending if x != name])
+            threading.Thread(target=add_source, args=("@" + name,), daemon=True).start()
+
+
+def add_source(source):
+    """Загружает подарки из @юзернейма, ID или канала. Возвращает (сколько новых, пояснение)."""
+    name = str(source).strip().removeprefix("https://t.me/").lstrip("@").strip("/")
+    if not name:
+        return 0, "Впишите @юзернейм"
+    with LOCK:
+        target = str(kv("unames", {}).get(name.lower()) or name)
+    try:
+        count = import_nft(target)
+    except Exception as e:
+        why = ""
+        if hasattr(e, "read"):
+            try:
+                why = json.load(e).get("description", "")
+            except Exception:
+                pass
+        print("NFT из", name, "ошибка:", type(e).__name__, why)
+        if "chat not found" in why and not name.isdigit():
+            with LOCK:
+                set_cfg("pending_nft", sorted(set(kv("pending_nft", [])) | {name.lower()}))
+            return 0, ("Telegram не находит человека по юзернейму. Я поставил @" + name + " в очередь: подарки добавятся, "
+                       "когда он нажмёт /start у бота. Или напишите боту /nft и выберите его из контактов.")
+        return 0, "Telegram не отдал подарки: " + (why or "сбой сети, попробуйте ещё раз")
+    with LOCK:
+        set_cfg("sources", sorted(set(kv("sources", [])) | {name}))
+    print("NFT из", name, "загружено:", count)
+    return count, f"Новых подарков: {count}" if count else "Новых NFT там нет (или подарки скрыты в профиле)"
+
+
+# ---------- цены с маркета ----------
+MARKET = {}   # коллекция -> минимальная цена лота на Fragment, TON
+
+
+def collection(key):
+    return re.sub(r"-[0-9a-f]{8}$", "", key)
+
+
+def refresh_market():
+    with LOCK:
+        names = {collection(k) for k in nft_list()}
+    good = 0
+    for name in names:
+        url = f"https://fragment.com/gifts/{re.sub('[^a-z]', '', name)}?sort=price_asc&filter=sale"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                page = r.read(2_000_000).decode("utf-8", "ignore")
+            found = [float(x.replace(",", "")) for x in re.findall(r'icon-ton">\s*([\d,]+(?:\.\d+)?)\s*<', page)]
+            found = [x for x in found if 0 < x < 1e7]
+            if found:
+                MARKET[name] = min(found)
+                good += 1
+        except Exception as e:
+            print("Маркет:", name, type(e).__name__)
+        time.sleep(1)
+    print(f"Маркет: цены обновлены для {good} из {len(names)} коллекций")
+
+
+def market_loop():
+    time.sleep(40)
+    while True:
+        refresh_market()
+        time.sleep(1800)
+
+
 def import_nft(source):
     """Берёт NFT-подарки из профиля (ID) или канала (@имя): картинка модели без фона."""
     source = str(source).strip().removeprefix("https://t.me/")
@@ -282,7 +362,7 @@ def gifts():
                   "hidden": len(nft) >= 4}       # старые предметы остаются только в инвентаре
            for g in cfg("gifts")}
     for key, (name, price_ton, img) in nft.items():
-        out["nft_" + key] = {"id": "nft_" + key, "name": name, "price": round(price_ton * ton), "icon": "🎁",
+        out["nft_" + key] = {"id": "nft_" + key, "name": name, "price": round(MARKET.get(collection(key), price_ton) * ton), "icon": "🎁",
                              "color": "#ff8a00", "img": img, "hidden": False}
     for gid, change in kv("itemfx", {}).items():
         if gid in out:
@@ -1067,19 +1147,10 @@ def call(name, uid, uname, params):
     if name == "admin" and params.get("act") == "nft_import":
         if uid not in ADMINS:
             raise Err("Нет доступа")
-        try:
-            count = import_nft(params.get("source"))     # сеть — вне замка
-        except Exception as e:
-            why = ""
-            if hasattr(e, "read"):            # ответ Telegram с причиной, токена в нём нет
-                try:
-                    why = json.load(e).get("description", "")
-                except Exception:
-                    pass
-            print("NFT:", type(e).__name__, why)
-            raise Err("Telegram не отдал подарки: " + (why or "проверьте ID или @канал"))
+        count, note = add_source(params.get("source"))     # сеть — вне замка
         if not count:
-            raise Err("NFT-подарков там не нашлось")
+            raise Err(note)
+        threading.Thread(target=refresh_market, daemon=True).start()
         params = {"act": "get"}
     if name == "task_claim":
         params = {**params, "_member": is_member(uid, params)}
@@ -1138,7 +1209,9 @@ class Handler(SimpleHTTPRequestHandler):
             if DEV:
                 uid, name = int(self.headers.get("X-Dev-Id") or min(ADMINS or {1})), "Тестер"
             else:
-                uid, name = check_init_data(self.headers.get("X-Init-Data", ""))
+                init = self.headers.get("X-Init-Data", "")
+                uid, name = check_init_data(init)
+                remember(json.loads(dict(urllib.parse.parse_qsl(init))["user"]).get("username"), uid)
             code, out = 200, call(self.path.removeprefix("/api/"), uid, name, params)
         except Err as e:
             code, out = 400, {"error": str(e)}
@@ -1197,17 +1270,11 @@ def bot_reply(uid, name, text):
 
 
 def load_sources():
-    for source in filter(None, os.getenv("NFT_SOURCES", "").replace(" ", "").split(",")):
-        try:
-            print("NFT из", source, "загружено:", import_nft(source))
-        except Exception as e:
-            why = ""
-            if hasattr(e, "read"):
-                try:
-                    why = json.load(e).get("description", "")
-                except Exception:
-                    pass
-            print("NFT из", source, "ошибка:", type(e).__name__, why)
+    env = os.getenv("NFT_SOURCES", "").replace(" ", "").split(",")
+    with LOCK:
+        saved = kv("sources", [])
+    for source in dict.fromkeys(x.lstrip("@") for x in [*env, *saved] if x):
+        add_source(source)
 
 
 def sources_loop():
@@ -1232,7 +1299,22 @@ def bot_loop():
             for up in tg("getUpdates", offset=offset, timeout=30):
                 offset = up["update_id"] + 1
                 m = up.get("message")
-                if not m or "text" not in m or m["chat"]["type"] != "private":
+                if not m or m["chat"]["type"] != "private":
+                    continue
+                sender = m["from"]["id"]
+                remember(m["from"].get("username"), sender)
+                if "users_shared" in m and sender in ADMINS:
+                    for person in m["users_shared"]["users"]:
+                        remember(person.get("username"), person["user_id"])
+                        note = add_source(str(person["user_id"]))[1]
+                        tg("sendMessage", chat_id=sender, text=note, reply_markup={"remove_keyboard": True})
+                    continue
+                if "text" not in m:
+                    continue
+                if m["text"] == "/nft" and sender in ADMINS:
+                    tg("sendMessage", chat_id=sender, text="Выберите, чьи NFT-подарки добавить:", reply_markup={
+                        "resize_keyboard": True, "keyboard": [[{"text": "👤 Выбрать человека", "request_users": {
+                            "request_id": 1, "max_quantity": 1, "request_username": True}}]]})
                     continue
                 extra = {}
                 if WEBAPP_URL and m["text"].startswith("/start"):
@@ -1251,6 +1333,7 @@ if __name__ == "__main__":
         if WEBAPP_URL:
             threading.Thread(target=set_menu_button, daemon=True).start()
         threading.Thread(target=sources_loop, daemon=True).start()
+        threading.Thread(target=market_loop, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
