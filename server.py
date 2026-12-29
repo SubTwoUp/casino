@@ -641,7 +641,7 @@ def state(u, p):
     g = gifts()
     now = time.time()
     SEEN[u["id"]] = now
-    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cases(), "buttons": kv("buttons", []), "rates": rates(),
+    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cases(), "buttons": kv("buttons", []), "ui": kv("ui", {}), "rates": rates(),
             "jump": jump_view(JUMP[u["id"]]) if u["id"] in JUMP else None,
             "mines": mines_view(MINES[u["id"]]) if u["id"] in MINES else None,
             "hilo": hilo_view(HILO[u["id"]]) if u["id"] in HILO else None}
@@ -891,6 +891,37 @@ def save_image(gift_id, data_url):
 TABS = ("games", "cases", "tasks", "bonus", "profile", "upgrade", "jump", "crash", "mines")
 
 
+def save_ui(p):
+    """Оформление и бот: сохраняются только известные поля."""
+    ui, new = kv("ui", {}), p.get("ui") or {}
+    text = lambda v, n: str(v or "").strip()[:n]
+    for k, n in (("brand", 16), ("banner", 200), ("start_text", 1000), ("play_text", 40)):
+        if k in new:
+            ui[k] = text(new[k], n)
+    for k in ("c1", "c2", "bg"):
+        if k in new and re.fullmatch(r"#[0-9a-fA-F]{6}", str(new[k])):
+            ui[k] = new[k]
+    for group, ids in (("tabs", ("games", "cases", "tasks", "bonus")), ("games", ("upgrade", "jump", "crash", "mines"))):
+        for key, val in (new.get(group) or {}).items():
+            if key in ids:
+                item = ui.setdefault(group, {}).setdefault(key, {})
+                item["name"], item["on"] = text(val.get("name"), 16), bool(val.get("on"))
+                if val.get("image"):
+                    item["img"] = store_image(val["image"])
+    if new.get("banner_image"):
+        ui["banner_img"] = store_image(new["banner_image"])
+    if new.get("banner_clear"):
+        ui.pop("banner_img", None)
+    if "commands" in new:
+        commands = {}
+        for name, reply in list((new["commands"] or {}).items())[:30]:
+            name = "/" + str(name).strip().lstrip("/").lower()
+            if re.fullmatch(r"/[a-zа-яё0-9_]{1,30}", name) and text(reply, 1000):
+                commands[name] = text(reply, 1000)
+        ui["commands"] = commands
+    set_cfg("ui", ui)
+
+
 def constructor(act, p):
     if act == "case_save":
         mine, g = kv("mycases", []), gifts()
@@ -905,6 +936,10 @@ def constructor(act, p):
         img = store_image(p["image"]) if p.get("image") else (old[4] if old else "")
         case = [cid, name, price, pool, img]
         set_cfg("mycases", [case if c[0] == cid else c for c in mine] if old else mine + [case])
+    elif act == "ui_save":
+        save_ui(p)
+    elif act == "ui_reset":
+        DB.execute("DELETE FROM kv WHERE k='ui'")
     elif act == "case_del":
         set_cfg("mycases", [c for c in kv("mycases", []) if c[0] != p.get("id")])
     elif act == "auto_cases":
@@ -912,10 +947,10 @@ def constructor(act, p):
     elif act == "btn_save":
         label, kind = str(p.get("label") or "").strip()[:30], p.get("type")
         value, place = str(p.get("value") or "").strip()[:200], p.get("place")
-        if not label or place not in ("games", "cases", "profile"):
+        if not label or place not in ("games", "cases", "tasks", "bonus", "profile"):
             raise Err("Укажите название и место кнопки")
         ok = {"link": value.startswith("https://"), "tab": value in TABS,
-              "case": any(c[0] == value for c in cases()), "promo": bool(value)}.get(kind)
+              "case": any(c[0] == value for c in cases()), "promo": bool(value), "text": bool(value)}.get(kind)
         if not ok:
             raise Err("Проверьте значение кнопки (ссылка начинается с https://)")
         buttons = kv("buttons", [])
@@ -982,7 +1017,7 @@ def admin(u, p):
     elif not constructor(act, p) and not admin_extra(act, p) and act != "get":
         raise Err("Неизвестное действие")
     return {"advent": cfg("advent"), "mycases": kv("mycases", []), "allcases": cases(),
-            "auto_cases": kv("auto_cases", True), "buttons": kv("buttons", []),
+            "auto_cases": kv("auto_cases", True), "buttons": kv("buttons", []), "ui": kv("ui", {}),
             "tasks": [{**dict(t), "amount": t["amount"] / 100} for t in q("SELECT * FROM tasks ORDER BY id DESC")],
             "pending": [dict(r) for r in q("SELECT d.task, d.uid, d.note, t.title, u.name FROM task_done d "
                         "JOIN tasks t ON t.id=d.task JOIN users u ON u.id=d.uid WHERE d.status='pending' LIMIT 100")],
@@ -1115,8 +1150,11 @@ def bot_reply(uid, name, text):
     with LOCK:
         touch(uid, name)
         try:
+            ui = kv("ui", {})
+            if cmd.lower() in ui.get("commands", {}):
+                return ui["commands"][cmd.lower()]
             if cmd == "/start":
-                return "🎁 Демо-казино на подарках. Баланс игровой, вывода и пополнения нет."
+                return ui.get("start_text") or "🎁 Демо-казино на подарках. Баланс игровой, вывода и пополнения нет."
             if cmd == "/id":
                 return f"Ваш ID: {uid}"
             if cmd == "/promo" and len(args) == 1:
@@ -1174,7 +1212,7 @@ def bot_loop():
                     continue
                 extra = {}
                 if WEBAPP_URL and m["text"].startswith("/start"):
-                    extra["reply_markup"] = {"inline_keyboard": [[{"text": "🎮 Играть", "web_app": {"url": WEBAPP_URL}}]]}
+                    extra["reply_markup"] = {"inline_keyboard": [[{"text": kv("ui", {}).get("play_text") or "🎮 Играть", "web_app": {"url": WEBAPP_URL}}]]}
                 tg("sendMessage", chat_id=m["chat"]["id"],
                    text=bot_reply(m["from"]["id"], m["from"].get("first_name", "Игрок")[:32], m["text"]), **extra)
         except Exception as e:
