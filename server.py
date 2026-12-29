@@ -216,6 +216,9 @@ def remember(username, uid):
             threading.Thread(target=add_source, args=("@" + name,), daemon=True).start()
 
 
+IMPORT_LOCK = threading.Lock()
+
+
 def add_source(source):
     """Загружает подарки из @юзернейма, ID или канала. Возвращает (сколько новых, пояснение)."""
     name = str(source).strip().removeprefix("https://t.me/").lstrip("@").strip("/")
@@ -224,7 +227,17 @@ def add_source(source):
     with LOCK:
         target = str(kv("unames", {}).get(name.lower()) or name)
     try:
-        count = import_nft(target)
+        with IMPORT_LOCK:
+            for attempt in range(3):       # повтор при сбое сети: уже скачанное не грузится заново
+                try:
+                    count = import_nft(target)
+                    break
+                except urllib.error.HTTPError:
+                    raise
+                except OSError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(3)
     except Exception as e:
         why = ""
         if hasattr(e, "read"):
@@ -1292,6 +1305,20 @@ def set_menu_button():
         print("Кнопка меню:", type(e).__name__)
 
 
+def import_and_reply(chat_id, source):
+    """Загрузка идёт долго, поэтому в отдельном потоке: бот продолжает отвечать на команды."""
+    try:
+        tg("sendMessage", chat_id=chat_id, reply_markup=PICK_KEYBOARD,
+           text="⏳ Загружаю подарки, это может занять пару минут…")
+    except Exception as e:
+        print("Бот:", type(e).__name__)
+    note = add_source(source)[1]
+    try:
+        tg("sendMessage", chat_id=chat_id, text=note, reply_markup=PICK_KEYBOARD)
+    except Exception as e:
+        print("Бот:", type(e).__name__)
+
+
 PICK_KEYBOARD = {"resize_keyboard": True, "is_persistent": True, "keyboard": [[{
     "text": "👤 Выбрать человека",
     "request_users": {"request_id": 1, "max_quantity": 1, "request_username": True}}]]}
@@ -1327,14 +1354,19 @@ def bot_loop():
                 if "users_shared" in m and sender in ADMINS:
                     for person in m["users_shared"]["users"]:
                         remember(person.get("username"), person["user_id"])
-                        note = add_source(str(person["user_id"]))[1]
-                        tg("sendMessage", chat_id=sender, text=note, reply_markup=PICK_KEYBOARD)
+                        threading.Thread(target=import_and_reply, args=(sender, str(person["user_id"])),
+                                         daemon=True).start()
                     continue
                 if "text" not in m:
                     continue
                 if m["text"].split()[0].split("@")[0] == "/nft" and sender in ADMINS:
-                    tg("sendMessage", chat_id=sender, reply_markup=PICK_KEYBOARD,
-                       text="Нажмите кнопку «👤 Выбрать человека» внизу, под полем ввода.")
+                    args = m["text"].split()[1:]
+                    if args:
+                        threading.Thread(target=import_and_reply, args=(sender, args[0]), daemon=True).start()
+                    else:
+                        tg("sendMessage", chat_id=sender, reply_markup=PICK_KEYBOARD,
+                           text="Нажмите кнопку «👤 Выбрать человека» внизу, под полем ввода.\n"
+                                "Или напишите: /nft @юзернейм")
                     continue
                 extra = {}
                 if WEBAPP_URL and m["text"].startswith("/start"):
