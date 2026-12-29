@@ -184,6 +184,9 @@ header{gap:6px}header .brand{font-size:18px}#promo{font-size:12px;padding:9px 8p
 #editbar button{flex:1;padding:9px 2px;font-size:12px}
 body.editing{padding-bottom:160px}body.editing #editbar{display:flex}
 body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #view [data-gid]{outline:2px dashed var(--a2);outline-offset:2px}
+.case{padding:6px;border-color:#3d2a24;background:#1b1416}.case .art.own{aspect-ratio:466/376;border-radius:14px}
+.cbar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 2px 2px 6px}.cbar .cname{padding:0;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case .cbar .price{margin:0;padding:7px 10px;font-size:13px;flex:none}
 </style>
 </head>
 <body>
@@ -276,13 +279,13 @@ const getBet=()=>lastBet[cur]=+$("#bet").value;
 const V={};
 let filter="all", desc=false;
 const ids_=c=>Object.keys(c[3]).filter(id=>S.gifts[id]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price);
-function coverHTML(c){if(/^\/u\//.test(c[4]||""))return `<div class="art own"><img src="${esc(c[4])}" alt=""></div>`;const ids=ids_(c), hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
-  return `<div class="art" style="--c:${esc(S.gifts[hero]?.color||"#ff7a00")}">${show.map(picHTML).join("")}<span class="drift"></span></div>`}
+function coverHTML(c){const src=/^\/u\//.test(c[4]||"")?c[4]:`cases/${Math.max(0,S.cases.findIndex(x=>x[0]===c[0]))%7}.webp`;
+  return `<div class="art own"><img src="${esc(src)}" alt=""></div>`}
 V.cases=()=>{
   const F={all:["Все",()=>true],low:["До 200",c=>c[2]<=200],mid:["200–400",c=>c[2]>200&&c[2]<=400],top:["Дорогие",c=>c[2]>400]};
   const list=S.cases.map((c,i)=>[c,i]).filter(([c])=>F[filter][1](c)).sort((a,b)=>(a[0][2]-b[0][2])*(desc?-1:1));
   $("#view").innerHTML=`<div class="chips">${Object.entries(F).map(([k,v])=>`<button class="${k===filter?"on":""}" data-f="${k}">${v[0]}</button>`).join("")}<button id="sort">↓↑</button></div>
-  <div class="two">${list.map(([c,i])=>`<button class="case" data-c="${i}">${coverHTML(c)}<div class="cname">${esc(c[1])}</div><span class="price">${price(c[2])}</span></button>`).join("")}</div>`;
+  <div class="two">${list.map(([c,i])=>`<button class="case" data-c="${i}">${coverHTML(c)}<div class="cbar"><span class="cname">${esc(c[1])}</span><span class="price">${price(c[2])}</span></div></button>`).join("")}</div>`;
   document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;SFX.click();V.cases()});
   $("#sort").onclick=()=>{desc=!desc;SFX.click();V.cases()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{SFX.click();casePage(S.cases[b.dataset.c])});
