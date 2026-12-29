@@ -148,6 +148,22 @@ DEFAULTS = {
 }
 
 
+def _extra_cases():
+    """Ещё кейсы. Цена = средний выигрыш + 10%."""
+    price = {g[0]: g[2] for g in DEFAULTS["gifts"]}
+    sets = [("sweet", "Сладости", "lolly cupcake cake bear_snow"), ("magic", "Магия", "potion orb lamp dragon bear_love"),
+            ("stones", "Самоцветы", "gem gem_blue gem_green gem_red"), ("style", "Стиль", "ring_emerald ring_ruby ring_frost bear_angel"),
+            ("lucky", "Удача", "star cat cup crown"), ("party", "Праздник", "rocket cake ring_love rose heart"),
+            ("vip", "VIP", "crown gem_blue bear_hell bear_boss bear_gold"), ("legend", "Легенда", "gem_green dragon ring_shadow gem_red bear_gold")]
+    for cid, name, ids in sets:
+        w = {k: round(1e5 / price[k] ** 1.4, 4) for k in ids.split()}
+        ev = sum(price[k] * v for k, v in w.items()) / sum(w.values())
+        DEFAULTS["cases"].append([cid, name, math.ceil(ev * 1.1 / 10) * 10, w])
+
+
+_extra_cases()
+
+
 def cfg(k):
     r = q1("SELECT v FROM kv WHERE k=?", k)
     return json.loads(r["v"] if r else json.dumps(DEFAULTS[k]))   # всегда копия
@@ -225,13 +241,16 @@ def cases():
     ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: g[k]["price"])
     if len(ids) < 4:
         return cfg("cases")
-    out, size = [], max(4, len(ids) // 3)
-    starts = sorted({0, max(0, (len(ids) - size) // 2), len(ids) - size})
+    out, size = [], min(len(ids), max(4, len(ids) // 3))
+    names = ["Старт", "Новичок", "Удача", "Стиль", "Коллекция", "Премиум", "Алмаз", "Элита", "Легенда"]
+    last = len(ids) - size
+    starts = sorted({round(last * k / 8) for k in range(9)})
     for n, start in enumerate(starts):
         pool = ids[start:start + size]
-        weights = {k: round(1e6 / g[k]["price"] ** 1.3, 6) for k in pool}
+        power = 1.3 if len(starts) > 1 else 1.0
+        weights = {k: round(1e6 / g[k]["price"] ** power, 6) for k in pool}
         ev = sum(g[k]["price"] * w for k, w in weights.items()) / sum(weights.values())
-        out.append([f"nft{n}", ["Старт", "Премиум", "Элита"][n], math.ceil(ev * 1.1), weights])
+        out.append([f"nft{n}", names[n], math.ceil(ev * 1.1), weights])
     return out
 
 
@@ -1023,6 +1042,20 @@ def bot_reply(uid, name, text):
     return "Команды: /start, /promo КОД, /id"
 
 
+def load_sources():
+    for source in filter(None, os.getenv("NFT_SOURCES", "").replace(" ", "").split(",")):
+        try:
+            print("NFT из", source, "загружено:", import_nft(source))
+        except Exception as e:
+            why = ""
+            if hasattr(e, "read"):
+                try:
+                    why = json.load(e).get("description", "")
+                except Exception:
+                    pass
+            print("NFT из", source, "ошибка:", type(e).__name__, why)
+
+
 def set_menu_button():
     """Кнопка «Играть» рядом с полем ввода."""
     try:
@@ -1057,6 +1090,7 @@ if __name__ == "__main__":
     if TOKEN:
         if WEBAPP_URL:
             threading.Thread(target=set_menu_button, daemon=True).start()
+        threading.Thread(target=load_sources, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
