@@ -1292,7 +1292,28 @@ def set_menu_button():
         print("Кнопка меню:", type(e).__name__)
 
 
+PICK_KEYBOARD = {"resize_keyboard": True, "is_persistent": True, "keyboard": [[{
+    "text": "👤 Выбрать человека",
+    "request_users": {"request_id": 1, "max_quantity": 1, "request_username": True}}]]}
+
+
+def set_commands():
+    """Подсказка команд в чате: /nft видят только админы."""
+    start = {"command": "start", "description": "Открыть казино"}
+    nft = {"command": "nft", "description": "Добавить NFT-подарки человека"}
+    try:
+        tg("setMyCommands", commands=[start])
+    except Exception as e:
+        print("Команды:", type(e).__name__)
+    for admin_id in ADMINS:
+        try:
+            tg("setMyCommands", commands=[start, nft], scope={"type": "chat", "chat_id": admin_id})
+        except Exception as e:      # админ ещё не писал боту
+            print("Команды админа:", type(e).__name__)
+
+
 def bot_loop():
+    set_commands()
     offset = 0
     while True:
         try:
@@ -1307,20 +1328,22 @@ def bot_loop():
                     for person in m["users_shared"]["users"]:
                         remember(person.get("username"), person["user_id"])
                         note = add_source(str(person["user_id"]))[1]
-                        tg("sendMessage", chat_id=sender, text=note, reply_markup={"remove_keyboard": True})
+                        tg("sendMessage", chat_id=sender, text=note, reply_markup=PICK_KEYBOARD)
                     continue
                 if "text" not in m:
                     continue
-                if m["text"] == "/nft" and sender in ADMINS:
-                    tg("sendMessage", chat_id=sender, text="Выберите, чьи NFT-подарки добавить:", reply_markup={
-                        "resize_keyboard": True, "keyboard": [[{"text": "👤 Выбрать человека", "request_users": {
-                            "request_id": 1, "max_quantity": 1, "request_username": True}}]]})
+                if m["text"].split()[0].split("@")[0] == "/nft" and sender in ADMINS:
+                    tg("sendMessage", chat_id=sender, reply_markup=PICK_KEYBOARD,
+                       text="Нажмите кнопку «👤 Выбрать человека» внизу, под полем ввода.")
                     continue
                 extra = {}
                 if WEBAPP_URL and m["text"].startswith("/start"):
                     extra["reply_markup"] = {"inline_keyboard": [[{"text": kv("ui", {}).get("play_text") or "🎮 Играть", "web_app": {"url": WEBAPP_URL}}]]}
                 tg("sendMessage", chat_id=m["chat"]["id"],
                    text=bot_reply(m["from"]["id"], m["from"].get("first_name", "Игрок")[:32], m["text"]), **extra)
+                if m["text"].startswith("/start") and sender in ADMINS:
+                    tg("sendMessage", chat_id=sender, reply_markup=PICK_KEYBOARD,
+                       text="Админ: чтобы добавить NFT-подарки человека, нажмите «👤 Выбрать человека» внизу.")
         except Exception as e:
             print("Бот:", type(e).__name__)
             time.sleep(3)
