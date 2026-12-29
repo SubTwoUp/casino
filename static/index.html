@@ -143,7 +143,7 @@ nav:before{content:"";position:absolute;left:26px;right:26px;top:-5px;height:8px
 /* v3 */
 .tile{padding:0;aspect-ratio:.82;animation:rise .4s both}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s}.tile:active img{transform:scale(1.08)}.tile b{z-index:2}
 .tile:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0000 40%,#ffffff26 50%,#0000 60%) 200% 0/250% 100%;animation:shine 3.5s infinite}@keyframes shine{to{background-position:-100% 0}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-.mults button{width:36px;height:36px}#fast{width:100%;margin-top:10px}#fast.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}
+.mults button{width:36px;height:36px}
 #sky{height:240px;overflow:hidden;position:relative;border-radius:22px;background:linear-gradient(#1b1030,#7a3208 75%,#ff8a1f);margin:8px 0}
 #world{position:absolute;inset:0;transition:transform .5s}
 .isle{position:absolute;width:78px;height:34px;border-radius:8px 8px 40px 40px;background:linear-gradient(#4ccf63 9px,#7a4a2a 9px);text-align:center;font-size:12px;font-weight:900;padding-top:12px;animation:bob 2.4s ease-in-out infinite alternate}
@@ -191,6 +191,38 @@ body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #
 .bigava img{width:100%;height:100%;object-fit:cover}.bigbal{font-size:40px;font-weight:900;color:var(--a2);margin-bottom:6px}.curpick{justify-content:center;margin:10px 0 0}.curpick button{min-width:56px}
 body{--top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-top:var(--top);overscroll-behavior-y:none}
 #toast{top:calc(var(--top) + 64px)}#modal{padding-top:calc(var(--top) + 16px)}nav{bottom:calc(10px + var(--tg-safe-area-inset-bottom,0px))}
+/* v4: плавность и новые элементы */
+#view.in>*{animation:enter .45s cubic-bezier(.2,.8,.2,1) both}#view.in>:nth-child(2){animation-delay:.04s}#view.in>:nth-child(3){animation-delay:.08s}#view.in>:nth-child(4){animation-delay:.12s}#view.in>:nth-child(n+5){animation-delay:.16s}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}}
+button{transition:transform .22s cubic-bezier(.2,.9,.3,1.4),opacity .25s,background-color .3s,border-color .3s,box-shadow .3s,filter .3s}
+#modal .box{animation:enter .35s cubic-bezier(.2,.9,.3,1.2)}
+.cstage{position:relative}.cstage .shead{padding-left:52px}
+.spdb{position:absolute;left:12px;top:12px;z-index:5;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--a2);font-size:18px}.cstage .shead{min-height:72px}
+.spdb.on{background:linear-gradient(135deg,var(--a1),var(--a2))}
+#halo{position:absolute;inset:-4%;border-radius:50%;background:conic-gradient(from 0deg,#0000,#ff6a0055,#0000 30%,#0000 50%,#ffae0055,#0000 80%);filter:blur(14px);animation:spin 7s linear infinite}
+#orbit{position:absolute;inset:0;animation:spin 18s linear infinite;pointer-events:none;z-index:3}
+#orbit u{position:absolute;inset:0;transform:rotate(calc(var(--i)*60deg))}#orbit u:after{content:"";position:absolute;left:50%;top:0;width:6px;height:6px;border-radius:50%;background:#ffd166;box-shadow:0 0 10px 3px var(--a1);animation:blink 1.2s calc(var(--i)*-.2s) infinite alternate}
+#orbit u:nth-child(1){--i:0}#orbit u:nth-child(2){--i:1}#orbit u:nth-child(3){--i:2}#orbit u:nth-child(4){--i:3}#orbit u:nth-child(5){--i:4}#orbit u:nth-child(6){--i:5}
+.dwrap #spd{z-index:4}#dial #needle{z-index:4}
+.seg{position:relative;display:flex;margin:10px 0;padding:4px;border-radius:16px;background:#17110c;border:1px solid var(--line)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,var(--a1),var(--a2));transition:transform .4s cubic-bezier(.3,1.2,.4,1)}.seg.r i{transform:translateX(100%)}
+.seg button{flex:1;position:relative;background:none;border:0;color:var(--mut)}.seg button.on{color:#160a00}
+.slbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.slhead,.slfoot{display:flex;justify-content:space-between;align-items:center}.slhead span,.slfoot{color:var(--mut);font-size:12px}.slhead b{font-size:22px;color:var(--a2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;padding:0;border:0;background:none;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--a1),var(--a2) var(--p,0%),#2c2018 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;border:6px solid var(--a1);box-shadow:0 0 14px var(--a1)}
+#sky{height:260px;background:linear-gradient(#160f33,#5a2a5e 45%,#d9661b 80%,#ffb347)}
+#sky:before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 12% 18%,#fff,#0000),radial-gradient(2px 2px at 36% 8%,#fff,#0000),radial-gradient(1.5px 1.5px at 62% 22%,#fff,#0000),radial-gradient(2px 2px at 84% 12%,#fff,#0000),radial-gradient(1.5px 1.5px at 92% 34%,#fff,#0000);animation:blink 2s infinite alternate}
+#sky:after{content:"";position:absolute;left:-20%;right:-20%;bottom:-12px;height:46px;background:radial-gradient(40px 18px at 40px 0,#3fa9d8 98%,#0000) 0 0/80px 46px,linear-gradient(#0000 40%,#14597d 40%);animation:wave 3s linear infinite;opacity:.9;z-index:1}
+@keyframes wave{to{transform:translateX(80px)}}
+#world{transition:transform .65s cubic-bezier(.3,.7,.2,1)}
+.cloud{position:absolute;width:70px;height:20px;border-radius:99px;background:#ffffff30;animation:drift ease-in-out infinite alternate}.cloud:before{content:"";position:absolute;left:16px;top:-12px;width:30px;height:30px;border-radius:50%;background:inherit}
+@keyframes drift{to{transform:translateX(34px)}}
+.isle{width:92px;height:74px;padding:0;background:none;border-radius:0}.isle img{position:absolute;left:0;top:-8px;width:92px;filter:drop-shadow(0 8px 6px #0007)}
+.isle b{position:absolute;left:50%;top:30px;transform:translateX(-50%);background:#160a00cc;border:1px solid #ffd16688;border-radius:99px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.isle.done{filter:none}.isle.done img{filter:drop-shadow(0 0 10px #ffd166)}.isle.done b{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}
+#hero{transition:left .5s cubic-bezier(.35,.1,.4,1),top .5s cubic-bezier(.35,.1,.4,1);z-index:2}
 </style>
 </head>
 <body>
@@ -304,12 +336,12 @@ function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
 const closeModal=()=>$("#modal").style.display="none";
 const cell=(id,extra="")=>{const g=S.gifts[id];return `<div class="cell" data-gid="${esc(id)}" style="--c:${esc(g.color)}">${picHTML(id)}${extra}</div>`};
 function casePage(c){
-  gen++;const my=gen, ids=ids_(c), sum=ids.reduce((a,id)=>a+c[3][id],0), rnd=()=>ids[Math.random()*ids.length|0];
-  let count=1, fast=false, busy=false;
+  enter();gen++;const my=gen, ids=ids_(c), sum=ids.reduce((a,id)=>a+c[3][id],0), rnd=()=>ids[Math.random()*ids.length|0];
+  let count=1, fast=localStorage.fast==="1", busy=false;
   $("#view").innerHTML=`<button id="back">‹ Назад</button>
-  <div class="stage"><div class="shead">${coverHTML(c)}<h2>${esc(c[1])}</h2></div>
+  <div class="stage cstage"><button class="spdb" id="fast"></button><div class="shead">${coverHTML(c)}<h2>${esc(c[1])}</h2></div>
   <div id="reels"></div><button class="main" id="go"></button>
-  <div class="mults">${[1,2,3,4,5,6].map(n=>`<button data-n="${n}">x${n}</button>`).join("")}<button id="snd">${mute?"🔇":"🔊"}</button></div><button id="fast"></button></div>
+  <div class="mults">${[1,2,3,4,5,6].map(n=>`<button data-n="${n}">x${n}</button>`).join("")}<button id="snd">${mute?"🔇":"🔊"}</button></div></div>
   <h2>Что может выпасть</h2><div class="grid">${ids.map(id=>cell(id,`<b>${price(S.gifts[id].price)}</b><small>${(c[3][id]/sum*100).toFixed(c[3][id]/sum<.01?3:1)}%</small>`)).join("")}</div>`;
   scrollTo(0,0);
   const reels=()=>$("#reels").innerHTML=Array.from({length:count},()=>`<div class="reel ${count>1?"sm":""}"><div class="tape">${Array.from({length:40},()=>cell(rnd())).join("")}</div></div>`).join("");
@@ -317,12 +349,12 @@ function casePage(c){
   const pos=(t,i)=>{const e=t.children[i];return e.offsetLeft+e.offsetWidth/2-t.parentNode.clientWidth/2};
   function paint(){
     document.querySelectorAll("[data-n]").forEach(b=>b.className=+b.dataset.n===count?"on":"");
-    $("#fast").className=fast?"on":"";$("#fast").textContent="⚡ Ускоренное открытие: "+(fast?"вкл":"выкл");$("#go").textContent="Открыть за "+price(c[2]*count);$("#go").disabled=busy;
+    $("#fast").className="spdb"+(fast?" on":"");$("#fast").textContent=fast?"⚡":"🐢";$("#go").textContent="Открыть за "+price(c[2]*count);$("#go").disabled=busy;
   }
   function start(){reels();document.querySelectorAll(".tape").forEach(t=>place(t,pos(t,3)));paint()}
   $("#back").onclick=()=>{SFX.click();go("cases")};
   document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(busy)return;count=+b.dataset.n;SFX.click();start()});
-  $("#fast").onclick=()=>{fast=!fast;SFX.click();paint()};
+  $("#fast").onclick=()=>{if(busy)return;fast=!fast;localStorage.fast=fast?"1":"0";SFX.click();paint();toast(fast?"Быстрое открытие":"Обычное открытие")};
   $("#snd").onclick=()=>{mute=!mute;localStorage.mute=mute?"1":"0";$("#snd").textContent=mute?"🔇":"🔊";SFX.click()};
   $("#go").onclick=async()=>{
     if(busy)return;busy=true;paint();
@@ -335,7 +367,7 @@ function casePage(c){
     let last=0;
     (function step(now){
       if(my!==gen)return;
-      const k=Math.min(1,(now-t0)/T), e=1-Math.pow(1-k,4);
+      const k=Math.max(0,Math.min(1,(now-t0)/T)), e=1-Math.pow(1-k,5);
       tapes.forEach((t,i)=>place(t,from[i]+(to[i]-from[i])*e));
       const n=(from[0]+(to[0]-from[0])*e)/100|0;if(n!==last){last=n;SFX.tick()}
       if(k<1)return requestAnimationFrame(step);
@@ -536,12 +568,12 @@ V.jump=()=>{
   let g=S.jump, busy=false, level=g?.level||localStorage.level||"mid";const my=gen, LV={easy:["Лёгкий",.9],mid:["Средний",.8],hard:["Сложный",.65]};
   $("#view").innerHTML=`<div class="row lv3">${Object.entries(LV).map(([k,v])=>`<button data-l="${k}">${v[0]}</button>`).join("")}</div><div id="sky"><div id="world"></div></div><div class="mut" id="info" style="text-align:center"></div>${betRow()}<button id="act"></button><button id="cash" class="green">Забрать</button>`;
   bindBet();
-  const X=i=>30+i*110, Y=i=>i%2?118:146;
+  const X=i=>26+i*112, Y=i=>i%2?112:142;
   function world(){
     const m=g?.mults||Array.from({length:15},(_,i)=>+(.97/LV[level][1]**(i+1)).toFixed(2));
-    $("#world").innerHTML=Array.from({length:16},(_,i)=>`<div class="isle" id="i${i}" style="left:${X(i)}px;top:${Y(i)}px">${i?"x"+m[i-1]:"Старт"}</div>`).join("")+'<img id="hero" src="games/cow.png" alt="">';
+    $("#world").innerHTML=Array.from({length:7},(_,i)=>`<span class="cloud" style="top:${12+(i*37)%70}px;left:${i*270+40}px;animation-duration:${5+i%3*2}s"></span>`).join("")+Array.from({length:16},(_,i)=>`<div class="isle" id="i${i}" style="left:${X(i)}px;top:${Y(i)}px;animation-delay:-${(i%5)*.5}s"><img src="games/isle${i%3}.svg" alt=""><b>${i?"x"+m[i-1]:"Старт"}</b></div>`).join("")+'<img id="hero" src="games/cow.png" alt="">';
   }
-  function place(i){const h=$("#hero");h.style.left=X(i)+4+"px";h.style.top=Y(i)-62+"px";$("#world").style.transform=`translateX(${-Math.max(0,X(i)-90)}px)`;
+  function place(i){const h=$("#hero");h.style.left=X(i)+8+"px";h.style.top=Y(i)-58+"px";$("#world").style.transform=`translateX(${-Math.max(0,X(i)-90)}px)`;
     document.querySelectorAll(".isle").forEach((e,k)=>e.classList.toggle("done",k<=i&&k>0))}
   function paint(){
     const live=g&&!g.over;
@@ -573,11 +605,12 @@ V.jump=()=>{
 
 /* ---- апгрейдер ---- */
 V.upgrade=()=>{
-  let item=null,amount=0,target=null,busy=false,angle=0;const my=gen;
-  $("#view").innerHTML=`<div class="dwrap"><button id="spd"></button><div id="dial"><div id="ticks"></div><div id="ring"></div><div id="core"></div><div id="needle"><i></i></div></div></div>
+  let item=null,amount=0,target=null,busy=false,angle=0,mode="bet",mult=2,shown=0,anim=0;const my=gen;
+  $("#view").innerHTML=`<div class="dwrap"><button id="spd"></button><div id="dial"><div id="halo"></div><div id="ticks"></div><div id="orbit"><u></u><u></u><u></u><u></u><u></u><u></u></div><div id="ring"></div><div id="core"></div><div id="needle"><i></i></div></div></div>
   <div id="chance">Шанс улучшения <b>0 %</b></div>
   <div class="slots"><button id="from"></button><span>➜</span><button id="to"></button></div>
-  <div class="row quick"><button data-x="rnd">✦</button><button data-x="2">×2</button><button data-x="4">×4</button><button data-x="8">×8</button></div>
+  <div class="seg" id="seg"><i></i><button data-m="bet">💰 Ставка</button><button data-m="mult">✕ Множитель</button></div>
+  <div class="slbox"><div class="slhead"><span id="sllab"></span><b id="slval"></b></div><input type="range" id="sl" min="0" max="1000" step="1"><div class="slfoot"><span id="sl0"></span><span id="sl1"></span></div></div>
   <button class="main" id="act"></button>`;
   let quick=localStorage.quick==="1";const spd=()=>$("#spd").textContent=quick?"⚡":"🐢";spd();
   $("#spd").onclick=()=>{if(busy)return;quick=!quick;localStorage.quick=quick?"1":"0";SFX.click();spd();toast(quick?"Быстрая прокрутка":"Медленная прокрутка")};
@@ -585,12 +618,31 @@ V.upgrade=()=>{
   const value=()=>own()?P(own().gift):amount*S.rates[cur];
   const better=()=>Object.keys(S.gifts).filter(id=>!S.gifts[id].hidden&&P(id)>value()).sort((a,b)=>P(a)-P(b));
   const chance=()=>value()&&target?Math.min(.8,.95*value()/P(target)):0;
+  function count(to){
+    cancelAnimationFrame(anim);const from=shown,t0=performance.now();
+    (function f(now){const k=Math.max(0,Math.min(1,(now-t0)/350));shown=from+(to-from)*(1-Math.pow(1-k,3));
+      const el=$("#chance b");if(!el||my!==gen)return;el.textContent=shown.toFixed(to?1:0)+" %";if(k<1)anim=requestAnimationFrame(f)})(t0);
+  }
+  const MIN=1.2,MAX=20, x2p=x=>Math.round(1000*Math.log(x/MIN)/Math.log(MAX/MIN)), p2x=p=>MIN*Math.pow(MAX/MIN,p/1000);
+  function slider(){
+    const r=$("#sl"), bet=mode==="bet";
+    $("#seg").classList.toggle("r",!bet);document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
+    r.value=bet?Math.round(1000*Math.sqrt(Math.min(1,amount/(S.me[cur]||1)))):x2p(mult);
+    r.style.setProperty("--p",r.value/10+"%");r.disabled=busy;
+    $("#sllab").textContent=bet?"Сумма с баланса":"Множитель ставки";
+    $("#slval").textContent=bet?`${fmt(amount)} ${sym(cur)}`:`x${(target&&value()?P(target)/value():mult).toFixed(2)}`;
+    $("#sl0").textContent=bet?"0":"x"+MIN;$("#sl1").textContent=bet?`${fmt(S.me[cur])} ${sym(cur)}`:"x"+MAX;
+  }
+  function aim(){
+    const want=value()*mult, l=better();
+    target=value()&&l.length?l.reduce((a,c)=>Math.abs(P(c)-want)<Math.abs(P(a)-want)?c:a):null;
+  }
   function paint(){
     if(target&&P(target)<=value())target=null;
     const c=chance();
     $("#ring").style.background=`conic-gradient(#ffae00 0 ${c*360}deg,#2c2018 0)`;
     $("#core").innerHTML=target?`${picHTML(target)}<b>${price(P(target))}</b>`:'<em>+</em><span>Выберите цель</span>';
-    $("#chance b").textContent=(c*100).toFixed(c?1:0)+" %";
+    count(c*100);slider();
     $("#from").innerHTML=`<small>Ваша ставка</small>${own()?picHTML(own().gift)+`<b>${price(value())}</b>`:amount?`<em>${sym(cur)}</em><b>${fmt(amount)} ${sym(cur)}</b>`:`<em>+</em><b>Подарок или ${sym(cur)}</b>`}`;
     $("#to").innerHTML=`<small>Хочу получить</small>${target?picHTML(target)+`<b>${price(P(target))}</b>`:"<em>+</em><b>Выбрать</b>"}`;
     $("#act").disabled=busy||!c;$("#act").textContent=c?"⏫ Улучшить":value()?"Выберите цель":"Добавьте подарок или сумму";
@@ -611,11 +663,21 @@ V.upgrade=()=>{
     document.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{target=b.dataset.to;SFX.click();closeModal();paint()});
   }
   $("#from").onclick=pickFrom;$("#to").onclick=pickTo;
-  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{
-    if(busy)return;if(!value())return pickFrom();
-    const l=better(), want=value()*b.dataset.x;
-    target=(b.dataset.x==="rnd"?l[Math.random()*l.length|0]:l.sort((a,c)=>Math.abs(P(a)-want)-Math.abs(P(c)-want))[0])||null;SFX.click();paint();
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
+    if(busy)return;mode=b.dataset.m;SFX.click();
+    if(mode==="mult"){if(!value())toast("Сначала задайте ставку");else aim()}
+    paint();
   });
+  let tickAt=0;
+  $("#sl").oninput=e=>{
+    if(busy)return;const p=+e.target.value;
+    if(mode==="bet"){
+      item=null;const v=S.me[cur]*(p/1000)**2, step=S.me[cur]>1000?1:.01;amount=Math.floor(v/step)*step;amount=+amount.toFixed(2);
+      if(target)aim();
+    }else{mult=p2x(p);if(!value())return paint();aim()}
+    if(performance.now()-tickAt>60){tickAt=performance.now();SFX.tick()}
+    paint();e.target.value=p;e.target.style.setProperty("--p",p/10+"%");
+  };
   $("#act").onclick=async()=>{
     if(busy)return;busy=true;paint();
     const r=await api("upgrade",item?{item,target}:{amount,cur,target});if(!r){busy=false;return paint()}
@@ -657,11 +719,17 @@ V.bonus=async()=>{
 V.tasks=async()=>{
   const my=gen;$("#view").innerHTML="";
   const r=await api("tasks");if(!r||my!==gen)return;
-  $("#view").innerHTML="<h3>Задания</h3>"+(r.tasks.map(t=>`<div class="box"><b>${esc(t.title)}</b><b style="float:right;color:var(--ok)">+${fmt(t.amount)} ${sym(t.cur)}</b>
+  const k=r.nick, nick=k?`<div class="box nick"><b>Юз бота в имени</b><b style="float:right;color:var(--ok)">+${fmt(k.amount)} ₽ в день</b>
+   <div class="mut">Добавьте <b>${esc(k.name)}</b> в имя или фамилию в Telegram. Пока он там, награда приходит каждый день.</div>
+   <div class="row"><button id="ncopy">Скопировать юз</button><button class="green" id="ncheck" ${k.done?"disabled":""}>${k.done?"✅ Сегодня получено":"Проверить"}</button></div></div>`:"";
+  $("#view").innerHTML="<h3>Задания</h3>"+nick+(r.tasks.map(t=>`<div class="box"><b>${esc(t.title)}</b><b style="float:right;color:var(--ok)">+${fmt(t.amount)} ${sym(t.cur)}</b>
    <div class="mut">${esc(t.descr)}</div>
    ${t.status?`<div class="row"><button disabled>${t.status==="done"?"✅ Выполнено":"⏳ На проверке"}</button></div>`:
    `${t.channel?"":`<div class="row"><input id="n${t.id}" placeholder="Ответ для проверки (необязательно)"></div>`}
-   <div class="row">${t.link?`<button data-l="${esc(t.link)}">Открыть</button>`:""}<button class="green" data-t2="${t.id}">${t.channel?"Проверить подписку":"Отправить"}</button></div>`}</div>`).join("")||'<div class="box">Пока заданий нет</div>');
+   <div class="row">${t.link?`<button data-l="${esc(t.link)}">Открыть</button>`:""}<button class="green" data-t2="${t.id}">${t.channel?"Проверить подписку":"Отправить"}</button></div>`}</div>`).join("")||(k?"":'<div class="box">Пока заданий нет</div>'));
+  if(k){$("#ncopy").onclick=()=>navigator.clipboard?.writeText(k.name).then(()=>toast("Скопировано"),()=>toast(k.name));
+    $("#ncheck").onclick=async()=>{const b=$("#ncheck");b.disabled=true;const x=await api("nick_claim");if(!x){b.disabled=false;return}
+      celebrate(`+${fmt(x.amount)} ₽`);await refresh();if(my===gen)go("tasks")}}
   document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const u=b.dataset.l;
     if(tgw?.initData)u.startsWith("https://t.me/")?tgw.openTelegramLink(u):tgw.openLink(u);else window.open(u,"_blank","noopener")});
   document.querySelectorAll("[data-t2]").forEach(b=>b.onclick=async()=>{b.disabled=true;
@@ -874,7 +942,8 @@ $("#eb_off").onclick=()=>{setEdit(false);go("games")};
 
 /* ---- навигация ---- */
 const TABS=[["games","Игры"],["cases","Кейсы"],["tasks","Задания"],["bonus","Бонусы"]];
-function go(t){tab=t;gen++;closeModal();scrollTo(0,0);
+let animT;const enter=()=>{const v=$("#view");v.classList.add("in");clearTimeout(animT);animT=setTimeout(()=>v.classList.remove("in"),700)};
+function go(t){if(t!==tab||!$("#view").innerHTML)enter();tab=t;gen++;closeModal();scrollTo(0,0);
   const inGame=GAMES.some(g=>g[0]===t);
   $("#nav").innerHTML=TABS.filter(([id])=>S.ui?.tabs?.[id]?.on!==false).map(([id,n])=>`<button data-t="${id}" class="${id===t||(inGame&&id==="games")?"on":""}">${esc(S.ui?.tabs?.[id]?.name||n)}</button>`).join("");
   skin();

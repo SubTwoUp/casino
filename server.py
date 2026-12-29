@@ -906,7 +906,11 @@ def advent_open(u, p):
 # ---------- задания ----------
 def tasks_list(u, p):
     done = {r["task"]: r["status"] for r in q("SELECT * FROM task_done WHERE uid=?", u["id"])}
-    return {"tasks": [{**dict(t), "amount": t["amount"] / 100, "status": done.get(t["id"])}
+    try:
+        nick = {"name": "@" + bot_username(), "amount": NICK_REWARD / 100, "done": kv(f"nick:{u['id']}", "") == today()}
+    except Exception:
+        nick = None
+    return {"nick": nick, "tasks": [{**dict(t), "amount": t["amount"] / 100, "status": done.get(t["id"])}
                       for t in q("SELECT * FROM tasks ORDER BY id DESC")]}
 
 
@@ -939,6 +943,65 @@ def task_claim(u, p):
     note = str(p.get("note") or "")[:200]
     DB.execute("INSERT INTO task_done VALUES(?,?,?,?)", (t["id"], u["id"], status, note))
     return {"status": status, "amount": t["amount"] / 100, "cur": t["cur"]}
+
+
+# ---------- ежедневная награда за юзернейм бота в имени ----------
+BOT = {"username": ""}
+NICK_REWARD = 1000          # копейки: 10 ₽ в день
+
+
+def bot_username():
+    if not BOT["username"]:
+        BOT["username"] = tg("getMe")["username"]
+    return BOT["username"]
+
+
+def today():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 3 * 3600))     # по Москве
+
+
+def nick_ok(uid):
+    """Есть ли сейчас юз бота в имени или фамилии человека. Идёт вне общего замка."""
+    try:
+        chat, name = tg("getChat", chat_id=uid), bot_username()
+    except Exception:
+        raise Err("Не удалось проверить имя: нажмите /start у бота и попробуйте снова")
+    full = f"{chat.get('first_name', '')} {chat.get('last_name', '')}"
+    return name.lower() in full.lower()
+
+
+def nick_pay(uid):
+    if kv(f"nick:{uid}", "") == today():
+        return False
+    set_cfg(f"nick:{uid}", today())
+    add(uid, "rub", NICK_REWARD)
+    return True
+
+
+def nick_claim(u, p):
+    if not p.get("_nick"):
+        raise Err("Добавьте юз бота в своё имя в Telegram и проверьте снова")
+    if not nick_pay(u["id"]):
+        raise Err("Сегодня награда уже получена")
+    return {"amount": NICK_REWARD / 100}
+
+
+def nick_loop():
+    """Раз в час начисляет награду всем, у кого юз бота всё ещё в имени."""
+    while True:
+        with LOCK:
+            users = [r["id"] for r in q("SELECT id FROM users WHERE banned=0")]
+        for uid in users:
+            try:
+                with LOCK:
+                    paid = kv(f"nick:{uid}", "") == today()
+                if not paid and nick_ok(uid):
+                    with LOCK:
+                        nick_pay(uid)
+            except Exception:
+                pass
+            time.sleep(0.2)
+        time.sleep(3600)
 
 
 def admin_extra(act, p):
@@ -1244,7 +1307,7 @@ def admin(u, p):
             "live_rate": LIVE["gram"], "bots": cfg("bots"), "gifts": cfg("gifts"), "cases": cfg("cases")}
 
 
-API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
+API = {"nick_claim": nick_claim, "upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
        "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "open": open_case, "sell": sell, "sell_all": sell_all,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
@@ -1263,6 +1326,8 @@ def call(name, uid, uname, params):
             raise Err(note)
         threading.Thread(target=refresh_market, daemon=True).start()
         params = {"act": "get"}
+    if name == "nick_claim":
+        params = {"_nick": nick_ok(uid)}
     if name == "task_claim":
         params = {**params, "_member": is_member(uid, params)}
     with LOCK:
@@ -1488,6 +1553,7 @@ if __name__ == "__main__":
         threading.Thread(target=sources_loop, daemon=True).start()
         threading.Thread(target=market_loop, daemon=True).start()
         threading.Thread(target=tg_loop, daemon=True).start()
+        threading.Thread(target=nick_loop, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
