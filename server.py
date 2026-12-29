@@ -349,22 +349,44 @@ def kv(k, default):
     return json.loads(r["v"]) if r else default
 
 
+def case_weights(prices, cost):
+    """Веса выпадения: в среднем возвращается 90% цены, дороже двух цен кейса выпадает редко."""
+    def weights(k):
+        return [(p / cost) ** -k * (0.3 if p > 2 * cost else 1) for p in prices]
+    lo, hi = -10.0, 30.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        w = weights(mid)
+        if sum(p * x for p, x in zip(prices, w)) / sum(w) > 0.9 * cost:
+            lo = mid
+        else:
+            hi = mid
+    return weights(hi)
+
+
 def auto_cases():
-    """Когда NFT загружено хотя бы 4, кейсы собираются из них; цена = средний выигрыш + 10%."""
+    """Кейсы из NFT: самый дешёвый приз это половина цены кейса, самый дорогой не больше трёх цен."""
     g = gifts()
     ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: g[k]["price"])
     if len(ids) < 4:
         return cfg("cases")
-    out, size = [], min(len(ids), 30, max(4, len(ids) // 3))
+    found = []
+    for low in ids:
+        cost = max(1, math.floor(g[low]["price"] * 2))
+        pool = [k for k in ids if cost / 2 <= g[k]["price"] <= cost * 3]
+        if (len(pool) >= 3 and g[pool[-1]]["price"] >= cost * 2
+                and (not found or cost >= found[-1][0] * 1.15)):
+            found.append((cost, pool))
+    if not found:
+        return cfg("cases")
     names = ["Старт", "Новичок", "Удача", "Стиль", "Коллекция", "Премиум", "Алмаз", "Элита", "Легенда"]
-    last = len(ids) - size
-    starts = sorted({round(last * k / 8) for k in range(9)})
-    for n, start in enumerate(starts):
-        pool = ids[start:start + size]
-        power = 1.3 if len(starts) > 1 else 1.0
-        weights = {k: round(1e6 / g[k]["price"] ** power, 6) for k in pool}
-        ev = sum(g[k]["price"] * w for k, w in weights.items()) / sum(weights.values())
-        out.append([f"nft{n}", names[n], math.ceil(ev * 1.1), weights])
+    count = min(len(names), len(found))
+    picked = [found[round((len(found) - 1) * i / max(1, count - 1))] for i in range(count)]
+    out = []
+    for n, (cost, pool) in enumerate(picked):
+        weights = case_weights([g[k]["price"] for k in pool], cost)
+        total = sum(weights)
+        out.append([f"nft{n}", names[n], cost, {k: round(w / total * 1e6, 3) for k, w in zip(pool, weights)}])
     return out
 
 
