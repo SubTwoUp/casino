@@ -28,7 +28,7 @@ PORT = int(os.getenv("PORT", "8080"))
 UPLOADS = Path(os.getenv("DB_PATH", str(ROOT / "casino.db"))).parent / "uploads"   # на Railway это диск /data
 RNG = random.SystemRandom()
 LOCK = threading.RLock()
-CUR = ("rub", "gram", "star")
+CUR = ("rub", "gram", "usd", "star")
 
 
 class Err(Exception):
@@ -78,16 +78,19 @@ def check_cur(c):
     return c
 
 
+def to_rub(cur, amount):
+    return int(round(amount * rates()[check_cur(cur)]))
+
+
 def add(uid, cur, amount):
-    check_cur(cur)
-    DB.execute(f"UPDATE users SET {cur}={cur}+? WHERE id=?", (amount, uid))
+    DB.execute("UPDATE users SET rub=rub+? WHERE id=?", (to_rub(cur, amount), uid))
 
 
 def take(uid, cur, amount):
-    check_cur(cur)
-    if amount <= 0:
+    rub = to_rub(cur, amount)
+    if rub <= 0:
         raise Err("Ставка слишком мала")
-    r = DB.execute(f"UPDATE users SET {cur}={cur}-? WHERE id=? AND {cur}>=?", (amount, uid, amount))
+    r = DB.execute("UPDATE users SET rub=rub-? WHERE id=? AND rub>=?", (rub, uid, rub))
     if r.rowcount != 1:
         raise Err("Недостаточно средств")
 
@@ -154,10 +157,94 @@ def set_cfg(k, v):
     DB.execute("INSERT OR REPLACE INTO kv VALUES(?,?)", (k, json.dumps(v, ensure_ascii=False)))
 
 
+# ---------- настоящие NFT-подарки из Telegram ----------
+# Минимальные цены лотов Fragment в TON на 28–29 октября 2026 (tgsupergift.com)
+FLOOR = {k.replace(" ", "").lower(): v for k, v in (x.split(":") for x in (
+    "Algorithm Cup:3450,Artisan Brick:85,Astral Shard:147,B-Day Candle:6,Berry Box:10,Big Year:5,Bling Binky:29,"
+    "Bonded Ring:45,Bow Tie:7,Bunny Muffin:9,Candy Cane:5,Chill Flame:5,Clover Pin:6,Cookie Heart:6,Crystal Ball:14,"
+    "Cupid Charm:25,Desk Calendar:7,Diamond Ring:36,Durov's Cap:470,Durov's Glasses:229,Easter Egg:5,Electric Skull:35,"
+    "Eternal Candle:7,Eternal Rose:35,Evil Eye:9,Faith Amulet:7,Fine Pen:9,Flying Broom:14,Fresh Socks:6,Gem Signet:72,"
+    "Genie Lamp:40,Ginger Cookie:6,Hanging Star:11,Happy Brownie:5,Heart Locket:1444,Heroic Helmet:199,Hex Pot:7,"
+    "Holiday Drink:5,Homemade Cake:6,Hypno Lollipop:5,Ice Cream:5,Input Key:8,Instant Ramen:5,Intelligence Cup:3099,"
+    "Ion Gem:85,Ionic Dryer:19,Jack-in-the-Box:6,Jelly Bunny:9,Jester Hat:5,Jingle Bells:11,Jolly Chimp:8,"
+    "Joyful Bundle:11,Khabib's Papakha:27,Kissed Frog:59,Liberty Figure:6,Light Sword:7,Lol Pop:5,Loot Bag:141,"
+    "Love Candle:12,Love Potion:16,Low Rider:62,Lunar Snake:5,Lush Bouquet:7,Mad Pumpkin:21,Magic Potion:75,"
+    "Mighty Arm:150,Mini Oscar:78,Mirage Lamp:5,Money Pot:6,Mood Pack:5,Moon Pendant:7,Mousse Cake:6,"
+    "Nail Bracelet:149,Neko Helmet:45,Party Sparkler:6,Perfume Bottle:86,Pet Snake:5,Plush Pepe:7000,Pool Float:5,"
+    "Precious Peach:290,Pretty Posy:6,Rare Bird:30,Record Player:13,Restless Jar:6,Sakura Flower:12,Santa Hat:7,"
+    "Scared Cat:299,Sharp Tongue:55,Signet Ring:40,Skull Flower:14,Sky Stilettos:20,Sleigh Bell:12,Snake Box:5,"
+    "Snoop Cigar:19,Snoop Dogg:6,Snow Globe:7,Snow Mittens:10,Spiced Wine:5,Spring Basket:6,Spy Agaric:7,"
+    "Star Notepad:5,Stellar Rocket:6,Surge Board:8,Swag Bag:6,Swiss Watch:65,Tama Gadget:5,Timeless Book:5,"
+    "Top Hat:11,Toy Bear:36,Trapped Heart:18,UFC Strike:18,Valentine Box:13,Vice Cream:5,Victory Medal:6,"
+    "Vintage Cigar:46,Voodoo Doll:43,Westside Sign:128,Whip Cupcake:5,Winter Wreath:6,Witch Hat:10,Xmas Stocking:5"
+).split(","))}
+
+
+def nft_list():
+    r = q1("SELECT v FROM kv WHERE k='nft'")
+    return json.loads(r["v"]) if r else {}
+
+
+def import_nft(source):
+    """Берёт NFT-подарки из профиля (ID) или канала (@имя): картинка модели без фона."""
+    source = str(source).strip().removeprefix("https://t.me/")
+    if source.isdigit():
+        method, args = "getUserGifts", {"user_id": int(source)}
+    else:
+        method, args = "getChatGifts", {"chat_id": "@" + source.lstrip("@")}
+    found, offset = {}, ""
+    for _ in range(10):
+        page = tg(method, offset=offset, limit=100, **args)
+        for owned in page.get("gifts", []):
+            if owned.get("type") != "unique":
+                continue
+            gift = owned["gift"]
+            key = gift["base_name"].replace(" ", "").replace("\u2019", "'").lower()
+            thumb = gift["model"]["sticker"].get("thumbnail")
+            if key not in FLOOR or key in found or not thumb:
+                continue
+            path = tg("getFile", file_id=thumb["file_id"])["file_path"]
+            with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
+                raw = r.read(1_000_000)
+            ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw.startswith(b"\xff\xd8") else "webp"
+            name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
+            UPLOADS.mkdir(parents=True, exist_ok=True)
+            (UPLOADS / name).write_bytes(raw)
+            found[key] = [gift["base_name"], float(FLOOR[key]), "/u/" + name]
+        offset = page.get("next_offset")
+        if not offset:
+            break
+    with LOCK:
+        set_cfg("nft", {**nft_list(), **found})
+    return len(found)
+
+
+def cases():
+    """Когда NFT загружено хотя бы 4, кейсы собираются из них; цена = средний выигрыш + 10%."""
+    g = gifts()
+    ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: g[k]["price"])
+    if len(ids) < 4:
+        return cfg("cases")
+    out, size = [], max(4, len(ids) // 3)
+    starts = sorted({0, max(0, (len(ids) - size) // 2), len(ids) - size})
+    for n, start in enumerate(starts):
+        pool = ids[start:start + size]
+        weights = {k: round(1e6 / g[k]["price"] ** 1.3, 6) for k in pool}
+        ev = sum(g[k]["price"] * w for k, w in weights.items()) / sum(weights.values())
+        out.append([f"nft{n}", ["Старт", "Премиум", "Элита"][n], math.ceil(ev * 1.1), weights])
+    return out
+
+
 def gifts():
-    return {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4],
-                   "img": g[5] or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
-            for g in cfg("gifts")}
+    nft, ton = nft_list(), rates()["gram"]
+    out = {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4],
+                  "img": g[5] or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else ""),
+                  "hidden": len(nft) >= 4}       # старые предметы остаются только в инвентаре
+           for g in cfg("gifts")}
+    for key, (name, price_ton, img) in nft.items():
+        out["nft_" + key] = {"id": "nft_" + key, "name": name, "price": round(price_ton * ton), "icon": "🎁",
+                             "color": "#ff8a00", "img": img, "hidden": False}
+    return out
 
 
 def in_cur(rub, cur):
@@ -165,45 +252,33 @@ def in_cur(rub, cur):
     return int(round(rub * 100 / rates()[cur]))
 
 
-LIVE = {"gram": None}
+LIVE = {"gram": None, "usd": None}
 
 
 def rates():
     """Сколько рублей стоит одна единица каждой валюты."""
     gram = LIVE["gram"] if cfg("auto_rate") and LIVE["gram"] else cfg("gram_rate")
-    return {"rub": 1, "gram": gram, "star": cfg("star_rate")}
+    return {"rub": 1, "gram": gram, "usd": LIVE["usd"] or 80, "star": cfg("star_rate")}
 
 
 def rate_loop():
-    url = "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=rub"
+    url = "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=rub,usd"
     while True:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "gift-demo"}), timeout=20) as r:
-                v = float(json.load(r)["the-open-network"]["rub"])
+                t = json.load(r)["the-open-network"]
+            v, usd = float(t["rub"]), float(t["usd"])
             if 0 < v < 1e7:
-                LIVE["gram"] = v
+                LIVE["gram"], LIVE["usd"] = v, v / usd
         except Exception as e:
             print("Курс:", type(e).__name__)
         time.sleep(300)
 
 
-def exchange(u, p):
-    src, dst = check_cur(p.get("from")), check_cur(p.get("to"))
-    amount = cents(p.get("amount"))
-    if src == dst:
-        raise Err("Выберите разные валюты")
-    r = rates()
-    got = int(amount * r[src] / r[dst])
-    if got < 1:
-        raise Err("Сумма слишком мала")
-    take(u["id"], src, amount)
-    add(u["id"], dst, got)
-    return {"got": got / 100, "cur": dst}
-
 
 # ---------- пользователи ----------
 def touch(uid, name):
-    DB.execute("INSERT OR IGNORE INTO users(id,name,rub,gram) VALUES(?,?,?,?)", (uid, name, 100000, 1000))
+    DB.execute("INSERT OR IGNORE INTO users(id,name,rub,gram) VALUES(?,?,?,?)", (uid, name, 1000000, 0))
     DB.execute("UPDATE users SET name=? WHERE id=?", (name, uid))
     return q1("SELECT * FROM users WHERE id=?", uid)
 
@@ -211,7 +286,7 @@ def touch(uid, name):
 def me(u):
     r = q1("SELECT * FROM users WHERE id=?", u["id"])
     inv = [{"id": x["id"], "gift": x["gift"]} for x in q("SELECT * FROM inv WHERE uid=? ORDER BY id DESC", u["id"])]
-    return {"id": r["id"], "name": r["name"], "rub": r["rub"] / 100, "gram": r["gram"] / 100, "star": r["star"] / 100,
+    return {"id": r["id"], "name": r["name"], **{c: r["rub"] / 100 / v for c, v in rates().items()},
             "admin": r["id"] in ADMINS, "inv": inv}
 
 
@@ -236,7 +311,7 @@ SEEN = {}     # кто заходил за последние 5 минут
 
 
 def open_case(u, p):
-    case = next((c for c in cfg("cases") if c[0] == p.get("case")), None)
+    case = next((c for c in cases() if c[0] == p.get("case")), None)
     if not case:
         raise Err("Нет такого кейса")
     cur, n = check_cur(p.get("cur")), int(p.get("count", 1))
@@ -517,7 +592,7 @@ def state(u, p):
     g = gifts()
     now = time.time()
     SEEN[u["id"]] = now
-    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cfg("cases"), "rates": rates(),
+    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cases(), "rates": rates(),
             "jump": jump_view(JUMP[u["id"]]) if u["id"] in JUMP else None,
             "mines": mines_view(MINES[u["id"]]) if u["id"] in MINES else None,
             "hilo": hilo_view(HILO[u["id"]]) if u["id"] in HILO else None}
@@ -775,7 +850,7 @@ def admin(u, p):
         else:
             cur, v = check_cur(p["cur"]), float(p["amount"])
             amount = cents(abs(v)) * (1 if v > 0 else -1)
-            DB.execute(f"UPDATE users SET {cur}=max(0,{cur}+?) WHERE id=?", (amount, uid))
+            DB.execute("UPDATE users SET rub=max(0,rub+?) WHERE id=?", (to_rub(cur, amount), uid))
     elif act == "settings":
         rate, star = float(p["rate"]), float(p["star_rate"])
         if not (0 < rate < 1e7 and 0 < star < 1e5):
@@ -814,7 +889,7 @@ def admin(u, p):
 
 
 API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
-       "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "exchange": exchange, "open": open_case, "sell": sell,
+       "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "open": open_case, "sell": sell,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
        "crash": crash_state, "crash_bet": crash_bet, "crash_cash": crash_cash,
@@ -824,6 +899,17 @@ API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": 
 
 def call(name, uid, uname, params):
     """Один запрос = одна транзакция под общим замком."""
+    if name == "admin" and params.get("act") == "nft_import":
+        if uid not in ADMINS:
+            raise Err("Нет доступа")
+        try:
+            count = import_nft(params.get("source"))     # сеть — вне замка
+        except Exception as e:
+            print("NFT:", type(e).__name__)
+            raise Err("Не получилось: проверьте ID или @канал (подарки должны быть открыты)")
+        if not count:
+            raise Err("NFT-подарков там не нашлось")
+        params = {"act": "get"}
     if name == "task_claim":
         params = {**params, "_member": is_member(uid, params)}
     with LOCK:
@@ -915,7 +1001,7 @@ def bot_reply(uid, name, text):
                 return f"Ваш ID: {uid}"
             if cmd == "/promo" and len(args) == 1:
                 r = call("promo", uid, name, {"code": args[0]})
-                return f"✅ Начислено {r['amount']:g} {dict(rub='₽', gram='GRAM', star='⭐')[r['cur']]}"
+                return f"✅ Начислено {r['amount']:g} {dict(rub='₽', gram='GRAM', usd='$', star='⭐')[r['cur']]}"
             if cmd == "/newpromo" and uid in ADMINS:
                 if len(args) != 4:
                     return "Формат: /newpromo КОД СУММА rub|gram|star АКТИВАЦИЙ"

@@ -181,8 +181,8 @@ nav:before{content:"";position:absolute;left:26px;right:26px;top:-5px;height:8px
 const $=s=>document.querySelector(s), tgw=window.Telegram&&Telegram.WebApp;
 if(tgw){tgw.ready();tgw.expand()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let S=null, cur=["gram","star"].includes(localStorage.cur)?localStorage.cur:"rub", tab="cases", mute=localStorage.mute==="1", gen=0, lastBet={rub:100,gram:1,star:50};
-const CURS=["rub","gram","star"], sym=c=>({rub:"₽",gram:"GRAM",star:"⭐"})[c];
+let S=null, cur=["gram","usd","star"].includes(localStorage.cur)?localStorage.cur:"rub", tab="cases", mute=localStorage.mute==="1", gen=0, lastBet={rub:100,gram:1,usd:1,star:50};
+const CURS=["rub","gram","usd","star"], sym=c=>({rub:"₽",gram:"GRAM",usd:"$",star:"⭐"})[c];
 const fmt=n=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:2});
 const price=rub=>fmt(rub/S.rates[cur])+" "+sym(cur);
 
@@ -519,7 +519,7 @@ V.upgrade=()=>{
   <button class="main" id="act"></button>`;
   const P=id=>S.gifts[id].price, own=()=>S.me.inv.find(x=>x.id===item&&S.gifts[x.gift]);
   const value=()=>own()?P(own().gift):amount*S.rates[cur];
-  const better=()=>Object.keys(S.gifts).filter(id=>P(id)>value()).sort((a,b)=>P(a)-P(b));
+  const better=()=>Object.keys(S.gifts).filter(id=>!S.gifts[id].hidden&&P(id)>value()).sort((a,b)=>P(a)-P(b));
   const chance=()=>value()&&target?Math.min(.8,.95*value()/P(target)):0;
   function paint(){
     if(target&&P(target)<=value())target=null;
@@ -611,14 +611,10 @@ V.tasks=async()=>{
 V.profile=()=>{
   $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
   <div>${CURS.map(c=>fmt(S.me[c])+" "+sym(c)).join(" · ")}</div><div class="mut">Баланс игровой, вывода нет</div></div>
-  <div class="box"><b>Обмен по курсу</b><div class="mut">1 GRAM = ${fmt(S.rates.gram)} ₽ · 1 ⭐ = ${fmt(S.rates.star)} ₽</div>
-  <div class="row"><select id="xf">${CURS.map(c=>`<option value="${c}">${sym(c)}</option>`).join("")}</select><select id="xt">${CURS.map(c=>`<option value="${c}" ${c==="gram"?"selected":""}>${sym(c)}</option>`).join("")}</select></div>
-  <div class="row"><input id="xa" type="number" inputmode="decimal" placeholder="Сколько отдать"><button style="flex:0 0 130px" id="xb">Обменять</button></div></div>
   <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
   ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button>':""}
   <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>
   <div class="grid">${S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-s="${x.id}">${giftHTML(x.gift)}</div>`).join("")}</div>`;
-  $("#xb").onclick=async()=>{const r=await api("exchange",{from:$("#xf").value,to:$("#xt").value,amount:$("#xa").value});if(r){celebrate(`+${fmt(r.got)} ${sym(r.cur)}`);await refresh();go("profile")}};
   $("#pr").onclick=async()=>{const r=await api("promo",{code:$("#code").value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   document.querySelectorAll("[data-s]").forEach(e=>e.onclick=async()=>{if(await api("sell",{item:+e.dataset.s,cur})){SFX.gem(3);await refresh();go("profile")}});
   if(S.me.admin)$("#adm").onclick=()=>admin({act:"get"});
@@ -628,21 +624,22 @@ async function admin(p){
   if(p.act!=="get")toast("Готово");
   $("#view").innerHTML=`<h3>Админ-панель · игроков: ${a.total}</h3>
   <div class="box"><b>Новый промокод</b><div class="row"><input id="pc" placeholder="КОД"><input id="pa" type="number" placeholder="Сумма"></div>
-  <div class="row"><select id="pu"><option value="rub">₽</option><option value="gram">GRAM</option><option value="star">⭐</option></select><input id="pn" type="number" placeholder="Активаций" value="1"></div><button class="main" id="padd">Создать</button>
+  <div class="row"><select id="pu"><option value="rub">₽</option><option value="gram">GRAM</option><option value="usd">$</option><option value="star">⭐</option></select><input id="pn" type="number" placeholder="Активаций" value="1"></div><button class="main" id="padd">Создать</button>
   ${a.promos.map(x=>`<div class="pl"><span><b>${esc(x.code)}</b> ${fmt(x.amount)} ${sym(x.cur)} · ${x.used}/${x.uses}</span><button data-d="${esc(x.code)}">✕</button></div>`).join("")}</div>
   <div class="box"><b>Новое задание</b><div class="row"><input id="tt" placeholder="Название"></div><div class="row"><input id="td" placeholder="Описание"></div>
   <div class="row"><input id="tc" placeholder="@канал (для автопроверки подписки)"></div><div class="row"><input id="tl" placeholder="https://ссылка (необязательно)"></div>
-  <div class="row"><input id="ta" type="number" placeholder="Награда"><select id="tu"><option value="rub">₽</option><option value="gram">GRAM</option><option value="star">⭐</option></select></div>
+  <div class="row"><input id="ta" type="number" placeholder="Награда"><select id="tu"><option value="rub">₽</option><option value="gram">GRAM</option><option value="usd">$</option><option value="star">⭐</option></select></div>
   <div class="mut">С каналом: бот должен быть его админом. Без канала: вы проверяете вручную.</div><div class="row"><button class="main" id="tadd">Опубликовать</button></div>
   ${a.tasks.map(t=>`<div class="pl"><span><b>${esc(t.title)}</b> ${fmt(t.amount)} ${sym(t.cur)} ${esc(t.channel)}</span><button data-td="${t.id}">✕</button></div>`).join("")}
   ${a.pending.length?"<p><b>Заявки на проверку</b></p>":""}${a.pending.map(x=>`<div class="pl"><span>${esc(x.title)}<div class="mut">${esc(x.name)} ${x.uid}: ${esc(x.note)}</div></span><span><button data-ok="${x.task}:${x.uid}">✓</button> <button data-no="${x.task}:${x.uid}">✕</button></span></div>`).join("")}</div>
   <div class="box"><b>Адвент-календарь</b><div class="row"><input id="as" type="date" value="${esc(a.advent.start)}"></div>
   <div class="mut">Дата первого дня и награды по порядку: ["rub",100], ["gram",2] или ["gift","bear"]</div>
   <textarea id="ar">${esc(a.advent.rewards.map(x=>JSON.stringify(x)).join(",\n"))}</textarea><button class="main" id="asave">Сохранить календарь</button></div>
+  <div class="box"><b>NFT-подарки из Telegram</b><div class="mut">ID игрока или @канал, где они лежат. Картинки без фона, цены по Fragment.</div><div class="row"><input id="ns" placeholder="ID или @канал"><button id="ni">Загрузить</button></div></div>
   <div class="box" id="users"><b>Баланс и бан</b><div class="row"><input id="us" placeholder="Поиск: имя или ID"></div><div class="row"><input id="gu" type="number" placeholder="ID игрока"></div>
-  <div class="row"><input id="ga" type="number" placeholder="Сумма (минус — списать)"><select id="gc"><option value="rub">₽</option><option value="gram">GRAM</option><option value="star">⭐</option></select></div>
+  <div class="row"><input id="ga" type="number" placeholder="Сумма (минус — списать)"><select id="gc"><option value="rub">₽</option><option value="gram">GRAM</option><option value="usd">$</option><option value="star">⭐</option></select></div>
   <div class="row"><button id="give">Добавить</button><button id="takeb">Убавить</button><button id="ban">Бан / разбан</button></div>
-  ${a.users.map(x=>`<div class="pl" data-u="${x.id}"><span>${x.banned?"⛔ ":""}${esc(x.name)} <span class="mut">${x.id}</span></span><span>${fmt(x.rub)} ₽ · ${fmt(x.gram)} G · ${fmt(x.star)} ⭐</span></div>`).join("")}</div>
+  ${a.users.map(x=>`<div class="pl" data-u="${x.id}"><span>${x.banned?"⛔ ":""}${esc(x.name)} <span class="mut">${x.id}</span></span><span>${fmt(x.rub)} ₽</span></div>`).join("")}</div>
   <div class="box"><b>Настройки</b><div class="row"><label>1 GRAM = ₽ (запасной)<input id="rate" type="number" value="${a.rate}"></label><label>1 ⭐ = ₽<input id="srate" type="number" value="${a.star_rate}"></label></div>
   <label><input type="checkbox" id="arate" style="width:auto" ${a.auto_rate?"checked":""}> Курс GRAM с биржи ${a.live_rate?"("+fmt(a.live_rate)+" ₽)":"(пока не получен)"}</label><br>
   <label><input type="checkbox" id="bots" style="width:auto" ${a.bots?"checked":""}> Демо-боты в рулетке</label><div class="row"><button id="sv">Сохранить</button></div></div>
@@ -660,6 +657,7 @@ async function admin(p){
   $("#give").onclick=()=>run({act:"give",uid:v("gu"),amount:v("ga"),cur:v("gc")});
   $("#takeb").onclick=()=>run({act:"give",uid:v("gu"),amount:-Math.abs(+v("ga")),cur:v("gc")});
   $("#us").oninput=()=>{const s=v("us").toLowerCase();document.querySelectorAll("[data-u]").forEach(e=>e.style.display=e.textContent.toLowerCase().includes(s)?"":"none")};
+  $("#ni").onclick=()=>run({act:"nft_import",source:v("ns")});
   $("#ban").onclick=()=>run({act:"ban",uid:v("gu")});
   $("#sv").onclick=()=>run({act:"settings",rate:v("rate"),star_rate:v("srate"),auto_rate:$("#arate").checked,bots:$("#bots").checked});
   $("#ub2").onclick=()=>{const f=$("#uf").files[0];if(!f||f.size>1e6)return toast("Выберите картинку до 1 МБ");
@@ -676,7 +674,7 @@ function go(t){tab=t;gen++;closeModal();scrollTo(0,0);
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.t)});
   V[t]();
   if(inGame){$("#view").insertAdjacentHTML("afterbegin",'<button id="back">‹ Назад</button>');$("#back").onclick=()=>{SFX.click();go("games")}}}
-$("#curb").onclick=()=>{cur=CURS[(CURS.indexOf(cur)+1)%3];localStorage.cur=cur;SFX.click();bal();go(tab)};
+$("#curb").onclick=()=>{cur=CURS[(CURS.indexOf(cur)+1)%4];localStorage.cur=cur;SFX.click();bal();go(tab)};
 $("#promo").onclick=$("#ava").onclick=()=>{SFX.click();go("profile")};
 setInterval(()=>{if(S&&!document.hidden&&["cases","games"].includes(tab)&&$("#modal").style.display!=="flex")refresh()},8000);
 refresh().then(s=>{if(s)go("games");else $("#view").innerHTML='<div class="box">Откройте приложение через бота в Telegram.</div>'});
