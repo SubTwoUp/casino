@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Gift Demo</title>
+<title>SubUP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--a1:#ff6a00;--a2:#ffae00;--bg:#0a0908;--card:#17130f;--line:#33261a;--acc:var(--a1);--ok:#2ed47a;--bad:#ff4d6a;--mut:#a3968a}
@@ -239,6 +239,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .jbox{padding:10px;margin-top:0}#jx{text-align:center;font-size:44px;font-weight:900}#jx.lose{color:var(--bad)}#jc{border-radius:16px;max-height:36vh;object-fit:cover}#jbox .mut{text-align:center;margin-top:6px}
 #jsteps{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px}#jsteps span{flex:none;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--mut);transition:.3s}
 #jsteps .done{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}#jsteps .next{color:var(--a2);border-color:var(--a2)}
+.aim{display:contents}.aim>*{animation:aim .45s cubic-bezier(.2,.9,.3,1.2) backwards}@keyframes aim{from{opacity:0;transform:scale(.6)}}
 </style>
 </head>
 <body>
@@ -718,8 +719,9 @@ V.upgrade=()=>{
   const chance=()=>value()&&target?Math.min(.8,.95*value()/P(target)):0;
   function count(to){
     cancelAnimationFrame(anim);const from=shown,t0=performance.now();
-    (function f(now){const k=Math.max(0,Math.min(1,(now-t0)/350));shown=from+(to-from)*(1-Math.pow(1-k,3));
-      const el=$("#chance b");if(!el||my!==gen)return;el.textContent=shown.toFixed(to?1:0)+" %";if(k<1)anim=requestAnimationFrame(f)})(t0);
+    (function f(now){const k=Math.max(0,Math.min(1,(now-t0)/600));shown=from+(to-from)*(1-Math.pow(1-k,3));
+      const el=$("#chance b");if(!el||my!==gen)return;el.textContent=shown.toFixed(to?1:0)+" %";
+      $("#ring").style.background=`conic-gradient(#ffae00 0 ${shown*3.6}deg,#2c2018 0)`;if(k<1)anim=requestAnimationFrame(f)})(t0);
   }
   const MIN=1.2,MAX=20, x2p=x=>Math.round(1000*Math.log(x/MIN)/Math.log(MAX/MIN)), p2x=p=>MIN*Math.pow(MAX/MIN,p/1000);
   function slider(){
@@ -738,8 +740,10 @@ V.upgrade=()=>{
   function paint(){
     if(target&&P(target)<=value())target=null;
     const c=chance();
-    $("#ring").style.background=`conic-gradient(#ffae00 0 ${c*360}deg,#2c2018 0)`;
-    $("#core").innerHTML=target?`${picHTML(target)}<b>${price(P(target))}</b>`:'<em>+</em><span>Выберите цель</span>';
+    // подарок перерисовываем только когда он сменился, чтобы он плавно проявлялся
+    const seen=target?target+price(P(target)):"-";
+    if($("#core").dataset.seen!==seen){$("#core").dataset.seen=seen;
+      $("#core").innerHTML=`<div class="aim">${target?`${picHTML(target)}<b>${price(P(target))}</b>`:'<em>+</em><span>Выберите цель</span>'}</div>`}
     count(c*100);slider();
     $("#from").innerHTML=`<small>Ваша ставка</small>${own()?picHTML(own().gift)+`<b>${price(value())}</b>`:amount?`<em>${sym(cur)}</em><b>${fmt(amount)} ${sym(cur)}</b>`:`<em>+</em><b>Подарок или ${sym(cur)}</b>`}`;
     $("#to").innerHTML=`<small>Хочу получить</small>${target?picHTML(target)+`<b>${price(P(target))}</b>`:"<em>+</em><b>Выбрать</b>"}`;

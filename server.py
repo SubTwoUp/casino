@@ -495,7 +495,7 @@ def rate_loop():
     url = "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=rub,usd"
     while True:
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "gift-demo"}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "subup"}), timeout=20) as r:
                 t = json.load(r)["the-open-network"]
             v, usd = float(t["rub"]), float(t["usd"])
             if 0 < v < 1e7:
@@ -1486,6 +1486,12 @@ def tg(method, **params):
             time.sleep(2)
 
 
+START_TEXT = ("🎁 Добро пожаловать в SubUP!\n\n"
+              "Открывай кейсы, улучшай подарки и лови иксы в ракете, минах и прыжках.\n\n"
+              "💰 Баланс игровой: пополнения и вывода нет.\n"
+              "👇 Жми «Играть»!")
+
+
 def bot_reply(uid, name, text):
     cmd, *args = text.split() or [""]
     with LOCK:
@@ -1495,7 +1501,7 @@ def bot_reply(uid, name, text):
             if cmd.lower() in ui.get("commands", {}):
                 return ui["commands"][cmd.lower()]
             if cmd == "/start":
-                return ui.get("start_text") or "🎁 Демо-казино на подарках. Баланс игровой, вывода и пополнения нет."
+                return ui.get("start_text") or START_TEXT
             if cmd == "/id":
                 return f"Ваш ID: {uid}"
             if cmd == "/promo" and len(args) == 1:
