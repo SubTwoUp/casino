@@ -180,6 +180,10 @@ header{gap:6px}header .brand{font-size:18px}#promo{font-size:12px;padding:9px 8p
 .cells button img{width:74%;height:74%;object-fit:contain;display:block;margin:auto}#hero{width:76px}
 #banner{border-radius:20px;overflow:hidden;margin-bottom:12px;border:1px solid var(--a1);background:#1a1410}#banner img{width:100%;display:block}#banner p{margin:0;padding:14px;font-weight:800;text-align:center}
 .colors label{text-align:center;font-size:12px}.colors input{height:44px;padding:4px;width:100%}.pickimg{flex:0 0 46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px}#ub_start,#ub_cmd{height:90px}
+#editbar{display:none;position:fixed;left:8px;right:8px;bottom:84px;z-index:8;gap:6px;padding:6px;border-radius:16px;background:#000d;border:2px dashed var(--a2)}
+#editbar button{flex:1;padding:9px 2px;font-size:12px}
+body.editing{padding-bottom:160px}body.editing #editbar{display:flex}
+body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #view [data-gid]{outline:2px dashed var(--a2);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -263,7 +267,7 @@ const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
   return /^(https:\/\/|\/u\/|gifts\/)/.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon)};
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
   const pic=picHTML(id);
-  return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i><b>${price(g.price)}</b>${extra}</div>`};
+  return `<div class="gift" data-gid="${esc(id)}" style="--c:${esc(g.color)}"><i>${pic}</i><b>${price(g.price)}</b>${extra}</div>`};
 const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button></div>`;
 function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SFX.click();$("#bet").value=+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
 const getBet=()=>lastBet[cur]=+$("#bet").value;
@@ -285,7 +289,7 @@ V.cases=()=>{
 };
 function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
 const closeModal=()=>$("#modal").style.display="none";
-const cell=(id,extra="")=>{const g=S.gifts[id];return `<div class="cell" style="--c:${esc(g.color)}">${picHTML(id)}${extra}</div>`};
+const cell=(id,extra="")=>{const g=S.gifts[id];return `<div class="cell" data-gid="${esc(id)}" style="--c:${esc(g.color)}">${picHTML(id)}${extra}</div>`};
 function casePage(c){
   gen++;const my=gen, ids=ids_(c), sum=ids.reduce((a,id)=>a+c[3][id],0), rnd=()=>ids[Math.random()*ids.length|0];
   let count=1, fast=false, busy=false;
@@ -658,13 +662,13 @@ V.profile=()=>{
   $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
   <div>${CURS.map(c=>fmt(S.me[c])+" "+sym(c)).join(" · ")}</div><div class="mut">Баланс игровой, вывода нет</div></div>
   <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
-  ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button><div class="row"><button id="bld">🧩 Конструктор кейсов и кнопок</button></div>':""}
+  ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button><div class="row"><button id="bld">🧩 Конструктор кейсов и кнопок</button></div><div class="row"><button id="em">🛠 Режим создателя</button></div>':""}
   <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>${S.me.inv.some(x=>S.gifts[x.gift])?`<div class="row"><button class="green" id="sa">Продать всё за ${price(S.me.inv.reduce((s,x)=>s+(S.gifts[x.gift]?.price||0),0))}</button></div>`:""}
   <div class="grid">${S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-s="${x.id}">${giftHTML(x.gift)}</div>`).join("")}</div>`;
   if($("#sa"))$("#sa").onclick=async()=>{if(!confirm("Продать все подарки?"))return;const r=await api("sell_all",{cur});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   $("#pr").onclick=async()=>{const r=await api("promo",{code:$("#code").value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   document.querySelectorAll("[data-s]").forEach(e=>e.onclick=async()=>{if(await api("sell",{item:+e.dataset.s,cur})){SFX.gem(3);await refresh();go("profile")}});
-  if(S.me.admin){$("#adm").onclick=()=>admin({act:"get"});$("#bld").onclick=()=>{gen++;builder()}}
+  if(S.me.admin){$("#adm").onclick=()=>admin({act:"get"});$("#bld").onclick=()=>{gen++;builder()};$("#em").onclick=()=>{setEdit(true);go("cases")}}
 };
 async function admin(p){
   const my=gen, a=await api("admin",p); if(!a||my!==gen)return;
@@ -786,7 +790,7 @@ async function builder(p={act:"get"},edit=null){
     builder({act:"ui_save",ui});
   };
   $("#ub_reset").onclick=()=>{if(confirm("Вернуть стандартное оформление?"))builder({act:"ui_reset"})};
-  $("#ks").onclick=()=>builder({act:"case_save",id:edit&&mineIds.has(edit[0])?edit[0]:null,name:$("#kn").value,price:$("#kp").value,pool,image});
+  $("#ks").onclick=()=>builder({act:"case_save",id:edit?edit[0]:null,name:$("#kn").value,price:$("#kp").value,pool,image});
   $("#auto").onchange=()=>builder({act:"auto_cases",on:$("#auto").checked},edit);
   document.querySelectorAll("[data-ce]").forEach(b=>b.onclick=async()=>{await builder({act:"get"},a.allcases[b.dataset.ce]);scrollTo(0,0)});
   document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{if(confirm("Удалить кейс?"))builder({act:"case_del",id:b.dataset.cd})});
@@ -794,6 +798,62 @@ async function builder(p={act:"get"},edit=null){
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>builder({act:"btn_del",id:+b.dataset.bd}));
   return true;
 }
+
+/* ---- режим создателя: нажал на элемент — изменил ---- */
+let editing=false;
+function setEdit(on){editing=on;document.body.classList.toggle("editing",on);if(on)toast("Нажмите на кейс, игру или подарок, чтобы изменить")}
+async function save(p){
+  const r=await api("admin",p);if(!r)return false;
+  toast("Сохранено");await refresh();closeModal();go(tab);return true;
+}
+function form(title,fields,extra,onsave){
+  let image="";
+  modal(`<h3>${esc(title)}</h3>${fields.map(([id,label,val,type])=>`<div class="mut">${label}</div><div class="row"><input id="f_${id}" type="${type||"text"}" value="${esc(val??"")}"></div>`).join("")}
+  <div class="mut">Картинка</div><div class="row"><input id="f_img" type="file" accept="image/*"></div>
+  <div class="row"><button class="main" id="f_ok">Сохранить</button></div>${extra||""}<div class="row"><button id="f_x">Закрыть</button></div>`);
+  $("#f_img").onchange=async()=>{const f=$("#f_img").files[0];if(f){image=await shrink(f);toast("Картинка готова")}};
+  $("#f_x").onclick=closeModal;
+  $("#f_ok").onclick=()=>onsave(Object.fromEntries(fields.map(([id])=>[id,$("#f_"+id).value])),image);
+}
+function editCase(c){
+  form("Кейс",[["name","Название",c[1]],["price","Цена, ₽",c[2],"number"]],'<div class="row"><button id="f_pool">Предметы и шансы</button><button id="f_del">Удалить кейс</button></div>',
+    (v,image)=>save({act:"case_save",id:c[0],name:v.name,price:v.price,pool:c[3],image}));
+  $("#f_del").onclick=()=>{if(confirm("Удалить кейс?"))save({act:"case_del",id:c[0]})};
+  $("#f_pool").onclick=()=>{closeModal();gen++;builder({act:"get"},c)};
+}
+function editItem(id){const g=S.gifts[id];
+  form("Подарок",[["name","Название",g.name],["price","Цена, ₽",g.price,"number"]],"",(v,image)=>save({act:"item_save",id,name:v.name,price:v.price,image}));
+}
+function editGame(id){const v=S.ui?.games?.[id]||{}, n=GAMES.find(g=>g[0]===id)[1];
+  const put=(name,on,image)=>save({act:"ui_save",ui:{games:{[id]:{name,on,image}}}});
+  form("Игра",[["name","Название",v.name||n]],'<div class="row"><button id="f_hide">Скрыть игру</button></div>',(x,image)=>put(x.name,true,image));
+  $("#f_hide").onclick=()=>put(v.name||n,false);
+}
+function addButton(){
+  const place=["games","cases","tasks","bonus","profile"].includes(tab)?tab:"games";
+  modal(`<h3>Новая кнопка</h3><div class="row"><input id="nb_l" placeholder="Надпись"></div>
+  <div class="row"><select id="nb_t">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+  <div class="row" id="nb_v"></div><div class="row"><button class="main" id="nb_ok">Добавить в «${PLACES[place]}»</button></div><button id="nb_x">Закрыть</button>`);
+  const val=()=>{const t=$("#nb_t").value, o=t==="tab"?Object.entries(SECTIONS):t==="case"?S.cases.map(c=>[c[0],c[1]]):null;
+    $("#nb_v").innerHTML=o?`<select id="nb_val">${o.map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join("")}</select>`:`<input id="nb_val" placeholder="${t==="link"?"https://…":t==="text"?"Текст сообщения":"КОД промокода"}">`};
+  val();$("#nb_t").onchange=val;$("#nb_x").onclick=closeModal;
+  $("#nb_ok").onclick=()=>save({act:"btn_save",label:$("#nb_l").value,place,type:$("#nb_t").value,value:$("#nb_val").value});
+}
+document.addEventListener("click",e=>{
+  if(!editing||e.target.closest("#modal,#editbar,nav"))return;
+  const el=e.target.closest("[data-b],[data-c],[data-g],[data-gid],.brand,#banner");
+  if(!el||el.closest("#kg,#kw"))return;
+  e.preventDefault();e.stopPropagation();
+  if(el.dataset.b){if(confirm("Удалить эту кнопку?"))save({act:"btn_del",id:+el.dataset.b})}
+  else if(el.dataset.c!==undefined)editCase(S.cases[el.dataset.c]);
+  else if(el.dataset.g)editGame(el.dataset.g);
+  else if(el.dataset.gid)editItem(el.dataset.gid);
+  else{gen++;builder()}
+},true);
+document.body.insertAdjacentHTML("beforeend",'<div id="editbar"><button id="eb_btn">+ Кнопка</button><button id="eb_case">+ Кейс</button><button id="eb_ui">Оформление</button><button id="eb_off">Выйти</button></div>');
+$("#eb_btn").onclick=addButton;
+$("#eb_case").onclick=$("#eb_ui").onclick=()=>{gen++;closeModal();builder()};
+$("#eb_off").onclick=()=>{setEdit(false);go("games")};
 
 /* ---- навигация ---- */
 const TABS=[["games","Игры"],["cases","Кейсы"],["tasks","Задания"],["bonus","Бонусы"]];

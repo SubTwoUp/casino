@@ -244,7 +244,11 @@ def cases():
     """Свои кейсы из конструктора + стандартные (их можно выключить)."""
     r = q1("SELECT v FROM kv WHERE k='mycases'")
     mine = json.loads(r["v"]) if r else []
-    return mine + (auto_cases() if kv("auto_cases", True) or not mine else [])
+    base = auto_cases() if kv("auto_cases", True) or not mine else []
+    own, hidden = {c[0]: c for c in mine}, set(kv("hidden_cases", []))
+    ids = {c[0] for c in base}
+    # изменённый стандартный кейс остаётся на своём месте
+    return [own.get(c[0], c) for c in base if c[0] not in hidden] + [c for c in mine if c[0] not in ids]
 
 
 def kv(k, default):
@@ -280,6 +284,9 @@ def gifts():
     for key, (name, price_ton, img) in nft.items():
         out["nft_" + key] = {"id": "nft_" + key, "name": name, "price": round(price_ton * ton), "icon": "🎁",
                              "color": "#ff8a00", "img": img, "hidden": False}
+    for gid, change in kv("itemfx", {}).items():
+        if gid in out:
+            out[gid].update(change)
     return out
 
 
@@ -931,9 +938,9 @@ def constructor(act, p):
             raise Err("Укажите название и цену")
         if not pool:
             raise Err("Добавьте в кейс хотя бы один предмет")
-        cid = p.get("id") if any(c[0] == p.get("id") for c in mine) else f"my{int(time.time() * 1000)}"
+        cid = p.get("id") if any(c[0] == p.get("id") for c in cases() + mine) else f"my{int(time.time() * 1000)}"
         old = next((c for c in mine if c[0] == cid), None)
-        img = store_image(p["image"]) if p.get("image") else (old[4] if old else "")
+        img = store_image(p["image"]) if p.get("image") else (old[4] if old and len(old) > 4 else "")
         case = [cid, name, price, pool, img]
         set_cfg("mycases", [case if c[0] == cid else c for c in mine] if old else mine + [case])
     elif act == "ui_save":
@@ -942,6 +949,23 @@ def constructor(act, p):
         DB.execute("DELETE FROM kv WHERE k='ui'")
     elif act == "case_del":
         set_cfg("mycases", [c for c in kv("mycases", []) if c[0] != p.get("id")])
+        set_cfg("hidden_cases", sorted(set(kv("hidden_cases", [])) | {str(p.get("id"))}))
+    elif act == "item_save":
+        gid = p.get("id")
+        if gid not in gifts():
+            raise Err("Нет такого подарка")
+        fx = kv("itemfx", {})
+        item = fx.setdefault(gid, {})
+        if str(p.get("name") or "").strip():
+            item["name"] = str(p["name"]).strip()[:40]
+        if p.get("price") not in (None, ""):
+            price = float(p["price"])
+            if not 1 <= price < 1e9:
+                raise Err("Неверная цена")
+            item["price"] = price
+        if p.get("image"):
+            item["img"] = store_image(p["image"])
+        set_cfg("itemfx", fx)
     elif act == "auto_cases":
         set_cfg("auto_cases", bool(p.get("on")))
     elif act == "btn_save":
