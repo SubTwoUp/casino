@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, rub INTEGER,
 CREATE TABLE IF NOT EXISTS inv(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, gift TEXT);
 CREATE TABLE IF NOT EXISTS promo(code TEXT PRIMARY KEY, amount INTEGER, cur TEXT, uses INTEGER, used INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS promo_used(code TEXT, uid INTEGER, PRIMARY KEY(code, uid));
+CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, t INTEGER, text TEXT);
+CREATE INDEX IF NOT EXISTS logs_uid ON logs(uid, id);
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS advent(season TEXT, uid INTEGER, day INTEGER, PRIMARY KEY(season, uid, day));
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, descr TEXT, link TEXT, channel TEXT, amount INTEGER, cur TEXT);
@@ -726,6 +728,8 @@ def crash_pay(uid, mult):
             DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (uid, b["prize"]))
             value -= price * 100
     add(uid, b["cur"], value)
+    log(uid, f"Ракета: выплата на x{mult}" + (f", подарок «{gifts()[b['prize']]['name']}»" if b.get("prize") else "")
+        + f" · баланс {balance(uid) / 100:g} ₽")
 
 
 def crash_tick(now):
@@ -1269,6 +1273,10 @@ def admin(u, p):
     elif act == "promo_del":
         DB.execute("DELETE FROM promo WHERE code=?", (p["code"],))
         DB.execute("DELETE FROM promo_used WHERE code=?", (p["code"],))
+    elif act == "logs":
+        if not str(p.get("uid") or "").strip().isdigit():
+            raise Err("Сначала выберите игрока или впишите его ID")
+        return {"logs": [dict(r) for r in q("SELECT t, text FROM logs WHERE uid=? ORDER BY id DESC LIMIT 200", int(p["uid"]))]}
     elif act in ("give", "ban"):
         if not str(p.get("uid") or "").strip().isdigit():
             raise Err("Сначала выберите игрока в списке или впишите его ID")
@@ -1279,10 +1287,12 @@ def admin(u, p):
             raise Err("Игрок не найден (он должен хоть раз открыть приложение)")
         if act == "ban":
             DB.execute("UPDATE users SET banned=1-banned WHERE id=?", (uid,))
+            log(uid, "Админ: бан или разбан")
         else:
             cur, v = check_cur(p["cur"]), float(p["amount"])
             amount = cents(abs(v)) * (1 if v > 0 else -1)
             DB.execute("UPDATE users SET rub=max(0,rub+?) WHERE id=?", (to_rub(cur, amount), uid))
+            log(uid, f"Админ изменил баланс: {v:+g} {cur} · баланс {balance(uid) / 100:g} ₽")
     elif act == "settings":
         rate, star = float(p["rate"]), float(p["star_rate"])
         if not (0 < rate < 1e7 and 0 < star < 1e5):
@@ -1330,6 +1340,45 @@ API = {"nick_claim": nick_claim, "upgrade": upgrade, "bonus": bonus, "advent_ope
        "promo": lambda u, p: redeem(u["id"], p.get("code")), "admin": admin}
 
 
+# ---------- логи действий игроков ----------
+def log(uid, text):
+    DB.execute("INSERT INTO logs(uid,t,text) VALUES(?,?,?)", (uid, int(time.time()), text[:300]))
+
+
+def balance(uid):
+    r = q1("SELECT rub FROM users WHERE id=?", uid)
+    return r["rub"] if r else 0
+
+
+def describe(name, p, res):
+    """Что сделал игрок, человеческими словами. None: действие не записывается."""
+    def gift(key):
+        return gifts().get(key, {}).get("name", key)
+    if name == "open":
+        case = next((c[1] for c in cases() if c[0] == p.get("case")), p.get("case"))
+        return f"Кейс «{case}» ×{len(res['won'])}: " + ", ".join(gift(w["gift"]) for w in res["won"])
+    if name == "upgrade":
+        stake = "подарок" if p.get("item") else f"{p.get('amount')} {p.get('cur')}"
+        return f"Апгрейд ({stake}) на «{gift(res['target'])}»: {'успех' if res['win'] else 'проигрыш'}"
+    if name == "crash_bet":
+        return "Ракета: ставка подарком" if p.get("item") else f"Ракета: ставка {p.get('bet')} {p.get('cur')}"
+    if name == "crash_cash":
+        return f"Ракета: забрал на x{res['x']}"
+    if name == "jump_start":
+        return f"Прыжки: ставка {p.get('bet')} {p.get('cur')}"
+    if name == "jump_go":
+        return "Прыжки: упал" if res.get("fell") else f"Прыжки: остров {res['step']}, x{res['mult']}"
+    if name == "jump_cash":
+        return f"Прыжки: забрал на x{res['mult']}"
+    if name == "mines_start":
+        return f"Мины: ставка {p.get('bet')} {p.get('cur')}, мин {p.get('mines')}"
+    if name == "mines_open":
+        return "Мины: взрыв" if res.get("boom") is not None else "Мины: открыл клетку"
+    return {"mines_cash": "Мины: забрал выигрыш", "sell": "Продал подарок", "sell_all": "Продал все подарки",
+            "promo": f"Промокод {str(p.get('code'))[:30]}", "advent_open": "Бонус дня",
+            "task_claim": "Выполнил задание", "nick_claim": "Награда за юз в имени"}.get(name)
+
+
 def call(name, uid, uname, params):
     """Один запрос = одна транзакция под общим замком."""
     if name == "admin" and params.get("act") == "nft_import":
@@ -1352,7 +1401,12 @@ def call(name, uid, uname, params):
             raise Err("Неизвестный запрос")
         DB.execute("BEGIN")
         try:
+            before = balance(uid)
             res = API[name](u, params)
+            text = describe(name, params, res)
+            if text:
+                delta = balance(uid) - before
+                log(uid, text + (f" · {delta / 100:+g} ₽" if delta else "") + f" · баланс {balance(uid) / 100:g} ₽")
             DB.execute("COMMIT")
         except BaseException:
             DB.execute("ROLLBACK")
