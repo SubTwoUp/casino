@@ -765,30 +765,33 @@ def upgrade(u, p):
 
 # ---------- прыжки по островам ----------
 JUMP = {}
-JUMP_P, JUMP_MAX = 0.8, 15      # шанс долететь и число островов
+JUMP_LEVELS, JUMP_MAX = {"easy": 0.9, "mid": 0.8, "hard": 0.65}, 15   # шанс долететь и число островов
 
 
-def jump_mult(k):
-    return round(0.97 / JUMP_P ** k, 2) if k else 1.0
+def jump_mult(k, level):
+    return round(0.97 / JUMP_LEVELS[level] ** k, 2) if k else 1.0
 
 
 def jump_view(g, **extra):
-    return {"step": g["step"], "bet": g["bet"] / 100, "cur": g["cur"], "mult": jump_mult(g["step"]),
-            "mults": [jump_mult(k) for k in range(1, JUMP_MAX + 1)], **extra}
+    return {"step": g["step"], "bet": g["bet"] / 100, "cur": g["cur"], "mult": jump_mult(g["step"], g["level"]), "level": g["level"],
+            "mults": [jump_mult(k, g["level"]) for k in range(1, JUMP_MAX + 1)], **extra}
 
 
 def jump_start(u, p):
     if u["id"] in JUMP:
         raise Err("Игра уже идёт")
     bet, cur = cents(p.get("bet")), check_cur(p.get("cur"))
+    level = p.get("level", "mid")
+    if level not in JUMP_LEVELS:
+        raise Err("Неизвестная сложность")
     take(u["id"], cur, bet)
-    JUMP[u["id"]] = {"bet": bet, "cur": cur, "step": 0}
+    JUMP[u["id"]] = {"bet": bet, "cur": cur, "step": 0, "level": level}
     return jump_view(JUMP[u["id"]])
 
 
 def jump_finish(uid):
     g = JUMP.pop(uid)
-    win = int(g["bet"] * jump_mult(g["step"]))
+    win = int(g["bet"] * jump_mult(g["step"], g["level"]))
     add(uid, g["cur"], win)
     return jump_view(g, over=True, win=win / 100)
 
@@ -797,7 +800,7 @@ def jump_go(u, p):
     g = JUMP.get(u["id"])
     if not g:
         raise Err("Начните игру")
-    if RNG.random() >= JUMP_P:
+    if RNG.random() >= JUMP_LEVELS[g["level"]]:
         JUMP.pop(u["id"])
         return jump_view(g, over=True, fell=True, win=0)
     g["step"] += 1
