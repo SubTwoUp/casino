@@ -226,6 +226,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 #tgc{width:52px;height:52px;margin:12px auto 0;padding:0;border-radius:50%;display:grid;place-items:center;border:0;color:#160a00;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 6px 18px color-mix(in srgb,var(--a1) 40%,transparent)}
 #curmenu{position:fixed;z-index:25;width:220px;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:18px;background:#17110cf7;border:1px solid color-mix(in srgb,var(--a1) 45%,transparent);box-shadow:0 12px 30px #000b;opacity:0;visibility:hidden;transform:translateY(-8px);transition:.25s cubic-bezier(.2,.8,.2,1)}
 #curmenu.show{opacity:1;visibility:visible;transform:none}#curmenu button{display:flex;justify-content:space-between;border:0;background:none;padding:12px}#curmenu button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}
+#gbet{display:flex;align-items:center;justify-content:center;gap:8px}#gbet img{width:30px;height:30px;object-fit:contain}
+#ladder{display:none;align-items:center;gap:10px;padding:8px 4px 0}#ladder.show{display:flex}
+.lnow{width:84px;text-align:center}.lnow img{width:58px;height:58px;object-fit:contain}.lnow small{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lnow.swap{animation:swap .35s cubic-bezier(.2,1.4,.4,1)}@keyframes swap{from{opacity:0;transform:scale(.5) translateX(30px)}}
+.lbar{flex:1;height:10px;border-radius:99px;background:#2c2018;overflow:hidden}.lbar s{display:block;height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .12s linear}
+.lnext{width:40px;opacity:.55}.lnext img{width:40px;height:40px;object-fit:contain}
+#cv{max-height:38vh}
 </style>
 </head>
 <body>
@@ -256,25 +263,28 @@ const price=rub=>fmt(rub/S.rates[cur])+" "+sym(cur);
 let ac,out;
 function audio(){
   if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-    out=ac.createGain();out.gain.value=.7;out.connect(ac.destination);
+    out=ac.createGain();out.gain.value=1;out.connect(ac.destination);
   }
   ac.resume();return ac;
 }
 // только тихие плавные тоны: без эха, шума и резких ударов
 const soft=(f,d=.3,v=.03,delay=0)=>{
   if(mute)return;audio();
-  const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
-  o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/3));g.gain.setTargetAtTime(0,t+d/3,d/5);
-  o.connect(g).connect(out);o.start(t);o.stop(t+d*2);
+  const t=ac.currentTime+delay;
+  for(const [mul,k] of [[1,1],[2,.35],[3,.1]]){          // обертоны делают звук чётким без громкости
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f*mul;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*k,t+.01);g.gain.setTargetAtTime(0,t+.02,d/(4*mul));
+    o.connect(g).connect(out);o.start(t);o.stop(t+d*2);
+  }
 };
 const SFX={
-  click:()=>soft(440,.16,.025),
-  tick:()=>soft(330,.09,.014),
-  gem:n=>soft(392*2**(Math.min(n,12)/12),.5,.035),
-  win:()=>[392,494,587].forEach((f,i)=>soft(f,.8,.03,i*.14)),
+  click:()=>soft(660,.12,.04),
+  tick:()=>soft(520,.07,.022),
+  gem:n=>soft(523*2**(Math.min(n,12)/12),.4,.045),
+  win:()=>[523,659,784].forEach((f,i)=>soft(f,.6,.04,i*.11)),
   lose:()=>{soft(294,.5,.028);soft(247,.8,.025,.18)},
   boom:()=>{soft(196,.6,.04);soft(147,.9,.035,.12)},
-  card:()=>soft(523,.2,.018),launch:()=>{soft(196,1.2,.025);soft(294,1.4,.018,.3)}
+  card:()=>soft(784,.15,.028),launch:()=>{soft(196,1.2,.025);soft(294,1.4,.018,.3)}
 };
 const haptic=k=>tgw?.HapticFeedback?.notificationOccurred(k);
 function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.className="confetti";
@@ -383,15 +393,41 @@ function casePage(c){
 
 /* ---- краш ---- */
 V.crash=()=>{
-  const my=gen; let st,got=0,prev="";const rk=new Image();rk.src="games/rk.png";
-  $("#view").innerHTML=`<div class="box" id="cbox"><div id="cx">…</div><canvas id="cv" width="600" height="620"></canvas></div>
+  const my=gen; let st,got=0,prev="",pick=null,shownGift="";const rk=new Image();rk.src="games/rk.png";
+  $("#view").innerHTML=`<div class="box" id="cbox"><div id="cx">…</div><canvas id="cv" width="600" height="620"></canvas><div id="ladder"></div></div>
+  <div class="row"><button id="gbet"></button></div>
   <div class="mut" id="hist"></div>${betRow()}<div class="row"><input id="auto" type="number" inputmode="decimal" placeholder="Автовывод, напр. 2.0"></div>
   <button class="main" id="act">Поставить</button><div class="box" id="list"></div>`;
   bindBet();
+  const gbet=()=>{const g=pick&&S.gifts[pick.gift];$("#gbet").innerHTML=g?`${picHTML(pick.gift)}<span>${esc(g.name)} · ${price(g.price)}</span><b>✕</b>`:"🎁 Поставить подарком";$("#bet").disabled=!!g};
+  $("#gbet").onclick=()=>{
+    SFX.click();if(pick){pick=null;return gbet()}
+    const inv=S.me.inv.filter(x=>S.gifts[x.gift]);
+    modal(`<h3>Ставка подарком</h3><div class="grid">${inv.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`).replace('class="cell"',`class="cell" data-i="${x.id}"`)).join("")}</div>${inv.length?"":'<p class="mut">Подарков пока нет: откройте кейс</p>'}<div class="row"><button id="x">Закрыть</button></div>`);
+    $("#x").onclick=closeModal;
+    document.querySelectorAll("#mbox [data-i]").forEach(b=>b.onclick=()=>{pick=inv.find(x=>x.id===+b.dataset.i);SFX.click();closeModal();gbet()});
+  };
+  gbet();
+  // какой подарок уже можно забрать и сколько осталось до следующего
+  function ladder(mine,m){
+    const el=$("#ladder"), base=mine?.gift&&S.gifts[mine.gift];
+    if(!base){el.className="";return}
+    const value=mine.bet*(mine.x||(st.state==="fly"?m:1));
+    const steps=Object.entries(S.gifts).filter(([,g])=>!g.hidden&&g.price>mine.bet).sort((a,b)=>a[1].price-b[1].price||(a[0]<b[0]?-1:1));
+    let i=-1;while(i+1<steps.length&&steps[i+1][1].price<=value)i++;
+    const id=mine.x?(mine.prize||mine.gift):i<0?mine.gift:steps[i][0], next=steps[i+1], from=i<0?mine.bet:steps[i][1].price;
+    if(shownGift!==id||el.className!=="show"){
+      if(!el.firstChild)el.innerHTML=`<div class="lnow"></div><div class="lbar"><s></s></div><div class="lnext"></div>`;
+      shownGift=id;el.className="show";const n=el.querySelector(".lnow");n.innerHTML=`${picHTML(id)}<small>${esc(S.gifts[id].name)}</small>`;
+      n.classList.remove("swap");void n.offsetWidth;n.classList.add("swap");
+      el.querySelector(".lnext").innerHTML=next&&!mine.x?picHTML(next[0]):"";if(st.state==="fly"&&i>=0)SFX.gem(i);
+    }
+    el.querySelector("s").style.width=(mine.x||!next?100:Math.max(0,Math.min(100,(value-from)/(next[1].price-from)*100)))+"%";
+  }
   $("#act").onclick=async()=>{
     SFX.click();
-    if(st?.state==="fly"){const r=await api("crash_cash");if(r){celebrate(`x${r.x} · +${fmt(r.win)}`);refresh()}}
-    else if(await api("crash_bet",{bet:getBet(),cur,auto:$("#auto").value}))refresh();
+    if(st?.state==="fly"){const r=await api("crash_cash");if(r){celebrate(r.prize?`x${r.x} · ${S.gifts[r.prize].name}`:`x${r.x} · +${fmt(r.win)}`);refresh()}}
+    else if(await api("crash_bet",{bet:getBet(),cur,auto:$("#auto").value,item:pick?.id})){pick=null;await refresh();if(my===gen)gbet()}
     poll(true);
   };
   async function poll(once){
@@ -433,8 +469,8 @@ V.crash=()=>{
       const e=$("#cx"), left=Math.max(0,st.left-(performance.now()-got)/1000);
       e.textContent=st.state==="bet"?`Старт через ${left.toFixed(1)}`:m.toFixed(2)+"x";
       e.style.color=st.state==="end"?"var(--bad)":"#fff";
-      const b=$("#act"), mine=st.mine;
-      if(st.state==="fly"&&mine&&!mine.x){b.className="green";b.disabled=false;b.textContent=`Забрать ${fmt(mine.bet*m)} ${sym(mine.cur)}`}
+      const b=$("#act"), mine=st.mine;ladder(mine,m);
+      if(st.state==="fly"&&mine&&!mine.x){b.className="green";b.disabled=false;b.textContent=mine.gift?`Забрать ${price(mine.bet*m)}`:`Забрать ${fmt(mine.bet*m)} ${sym(mine.cur)}`}
       else{b.className="main";b.disabled=st.state!=="bet"||!!mine;b.textContent=mine?(mine.x?`Забрано x${mine.x}`:st.state==="end"?"Не успели":"Ставка принята"):"Поставить"}
     }
     requestAnimationFrame(draw);

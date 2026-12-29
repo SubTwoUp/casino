@@ -506,7 +506,7 @@ def rate_loop():
 
 # ---------- пользователи ----------
 def touch(uid, name):
-    DB.execute("INSERT OR IGNORE INTO users(id,name,rub,gram) VALUES(?,?,?,?)", (uid, name, 1000000, 0))
+    DB.execute("INSERT OR IGNORE INTO users(id,name,rub,gram) VALUES(?,?,?,?)", (uid, name, 500, 0))          # новичкам 5 ₽
     DB.execute("UPDATE users SET name=? WHERE id=?", (name, uid))
     return q1("SELECT * FROM users WHERE id=?", uid)
 
@@ -715,8 +715,17 @@ def crash_mult(now):
 def crash_pay(uid, mult):
     b = CRASH["bets"][uid]
     b["x"] = mult
-    b["win"] = int(b["bet"] * mult) / 100
-    add(uid, b["cur"], int(b["bet"] * mult))
+    value = int(b["bet"] * mult)
+    b["win"] = value / 100
+    if b.get("gift"):
+        # самый дорогой подарок, до которого дорос множитель; остаток и всё, что не дотянуло, деньгами
+        g = gifts()
+        reached = [(v["price"], k) for k, v in g.items() if not v["hidden"] and b["bet"] < v["price"] * 100 <= value]
+        if reached:
+            price, b["prize"] = max(reached)
+            DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (uid, b["prize"]))
+            value -= price * 100
+    add(uid, b["cur"], value)
 
 
 def crash_tick(now):
@@ -740,11 +749,21 @@ def crash_bet(u, p):
         raise Err("Дождитесь следующего раунда")
     if u["id"] in CRASH["bets"]:
         raise Err("Ставка уже сделана")
-    bet, cur = cents(p.get("bet")), check_cur(p.get("cur"))
     auto = float(p.get("auto") or 0)
     auto = math.floor(auto * 100) / 100 if 1.01 <= auto <= 1000 else 0
-    take(u["id"], cur, bet)
-    CRASH["bets"][u["id"]] = {"name": u["name"], "bet": bet, "cur": cur, "auto": auto, "x": 0, "win": 0}
+    gift = None
+    if p.get("item"):
+        g = gifts()
+        r = q1("SELECT * FROM inv WHERE id=? AND uid=?", p.get("item"), u["id"])
+        if not r or r["gift"] not in g:
+            raise Err("Выберите свой подарок")
+        gift, bet, cur = r["gift"], int(g[r["gift"]]["price"] * 100), "rub"
+        DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
+    else:
+        bet, cur = cents(p.get("bet")), check_cur(p.get("cur"))
+        take(u["id"], cur, bet)
+    CRASH["bets"][u["id"]] = {"name": u["name"], "bet": bet, "cur": cur, "auto": auto, "x": 0, "win": 0,
+                              "gift": gift, "prize": None}
     return {}
 
 
@@ -754,7 +773,7 @@ def crash_cash(u, p):
     if not m or not b or b["x"] or m >= CRASH["point"]:
         raise Err("Поздно или нет ставки")
     crash_pay(u["id"], min(m, b["auto"]) if b["auto"] else m)
-    return {"x": b["x"], "win": b["win"]}
+    return {"x": b["x"], "win": b["win"], "prize": b.get("prize")}
 
 
 def crash_state(u, p):
