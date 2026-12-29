@@ -908,8 +908,14 @@ def call(name, uid, uname, params):
         try:
             count = import_nft(params.get("source"))     # сеть — вне замка
         except Exception as e:
-            print("NFT:", type(e).__name__)
-            raise Err("Не получилось: проверьте ID или @канал (подарки должны быть открыты)")
+            why = ""
+            if hasattr(e, "read"):            # ответ Telegram с причиной, токена в нём нет
+                try:
+                    why = json.load(e).get("description", "")
+                except Exception:
+                    pass
+            print("NFT:", type(e).__name__, why)
+            raise Err("Telegram не отдал подарки: " + (why or "проверьте ID или @канал"))
         if not count:
             raise Err("NFT-подарков там не нашлось")
         params = {"act": "get"}
