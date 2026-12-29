@@ -189,6 +189,8 @@ body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #
 .case .cbar .price{margin:0;padding:7px 10px;font-size:13px;flex:none}
 .phead{text-align:center;padding:8px 0 14px}.bigava{width:116px;height:116px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:48px;font-weight:900;border:3px solid var(--a1);background:#1a1410;overflow:hidden;box-shadow:0 0 30px color-mix(in srgb,var(--a1) 45%,transparent)}
 .bigava img{width:100%;height:100%;object-fit:cover}.bigbal{font-size:40px;font-weight:900;color:var(--a2);margin-bottom:6px}.curpick{justify-content:center;margin:10px 0 0}.curpick button{min-width:56px}
+body{--top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-top:var(--top);overscroll-behavior-y:none}
+#toast{top:calc(var(--top) + 64px)}#modal{padding-top:calc(var(--top) + 16px)}nav{bottom:calc(10px + var(--tg-safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -201,7 +203,13 @@ body.editing [data-c],body.editing [data-g],body.editing [data-b],body.editing #
 <nav id="nav"></nav>
 <script>
 const $=s=>document.querySelector(s), tgw=window.Telegram&&Telegram.WebApp;
-if(tgw){tgw.ready();tgw.expand()}
+if(tgw){
+  tgw.ready();tgw.expand();
+  const call=(v,fn)=>{try{if(tgw.isVersionAtLeast(v))fn()}catch(e){}};
+  call("7.7",()=>tgw.disableVerticalSwipes());           // свайп вниз не сворачивает
+  if(["ios","android"].includes(tgw.platform))call("8.0",()=>tgw.requestFullscreen());
+  call("6.1",()=>{tgw.setHeaderColor("#080706");tgw.setBackgroundColor("#080706")});
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let S=null, cur=["gram","usd","star"].includes(localStorage.cur)?localStorage.cur:"rub", tab="cases", mute=localStorage.mute==="1", gen=0, lastBet={rub:100,gram:1,usd:1,star:50};
 const CURS=["rub","gram","usd","star"], sym=c=>({rub:"₽",gram:"GRAM",usd:"$",star:"⭐"})[c];
