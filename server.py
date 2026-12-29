@@ -236,6 +236,18 @@ def import_nft(source):
 
 
 def cases():
+    """Свои кейсы из конструктора + стандартные (их можно выключить)."""
+    r = q1("SELECT v FROM kv WHERE k='mycases'")
+    mine = json.loads(r["v"]) if r else []
+    return mine + (auto_cases() if kv("auto_cases", True) or not mine else [])
+
+
+def kv(k, default):
+    r = q1("SELECT v FROM kv WHERE k=?", k)
+    return json.loads(r["v"]) if r else default
+
+
+def auto_cases():
     """Когда NFT загружено хотя бы 4, кейсы собираются из них; цена = средний выигрыш + 10%."""
     g = gifts()
     ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: g[k]["price"])
@@ -611,7 +623,7 @@ def state(u, p):
     g = gifts()
     now = time.time()
     SEEN[u["id"]] = now
-    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cases(), "rates": rates(),
+    return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cases(), "buttons": kv("buttons", []), "rates": rates(),
             "jump": jump_view(JUMP[u["id"]]) if u["id"] in JUMP else None,
             "mines": mines_view(MINES[u["id"]]) if u["id"] in MINES else None,
             "hilo": hilo_view(HILO[u["id"]]) if u["id"] in HILO else None}
@@ -833,7 +845,7 @@ def jump_cash(u, p):
 
 
 # ---------- свои картинки ----------
-def save_image(gift_id, data_url):
+def store_image(data_url):
     try:
         raw = base64.b64decode(str(data_url).split(",", 1)[1], validate=True)
     except Exception:
@@ -842,15 +854,64 @@ def save_image(gift_id, data_url):
            else "webp" if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP" else None)
     if not ext or len(raw) > 1_000_000:
         raise Err("Нужна картинка PNG, JPG или WEBP до 1 МБ")
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
+    (UPLOADS / name).write_bytes(raw)
+    return "/u/" + name
+
+
+def save_image(gift_id, data_url):
     gl = cfg("gifts")
     g = next((x for x in gl if x[0] == gift_id), None)
     if not g:
         raise Err("Нет такого подарка")
-    UPLOADS.mkdir(parents=True, exist_ok=True)
-    name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
-    (UPLOADS / name).write_bytes(raw)
-    g[5] = "/u/" + name
+    g[5] = store_image(data_url)
     set_cfg("gifts", gl)
+
+
+# ---------- конструктор ----------
+TABS = ("games", "cases", "tasks", "bonus", "profile", "upgrade", "jump", "crash", "mines")
+
+
+def constructor(act, p):
+    if act == "case_save":
+        mine, g = kv("mycases", []), gifts()
+        name, price = str(p.get("name") or "").strip()[:30], float(p.get("price") or 0)
+        pool = {k: float(w) for k, w in (p.get("pool") or {}).items() if k in g and 0 < float(w) < 1e9}
+        if not name or not 0 < price < 1e9:
+            raise Err("Укажите название и цену")
+        if not pool:
+            raise Err("Добавьте в кейс хотя бы один предмет")
+        cid = p.get("id") if any(c[0] == p.get("id") for c in mine) else f"my{int(time.time() * 1000)}"
+        old = next((c for c in mine if c[0] == cid), None)
+        img = store_image(p["image"]) if p.get("image") else (old[4] if old else "")
+        case = [cid, name, price, pool, img]
+        set_cfg("mycases", [case if c[0] == cid else c for c in mine] if old else mine + [case])
+    elif act == "case_del":
+        set_cfg("mycases", [c for c in kv("mycases", []) if c[0] != p.get("id")])
+    elif act == "auto_cases":
+        set_cfg("auto_cases", bool(p.get("on")))
+    elif act == "btn_save":
+        label, kind = str(p.get("label") or "").strip()[:30], p.get("type")
+        value, place = str(p.get("value") or "").strip()[:200], p.get("place")
+        if not label or place not in ("games", "cases", "profile"):
+            raise Err("Укажите название и место кнопки")
+        ok = {"link": value.startswith("https://"), "tab": value in TABS,
+              "case": any(c[0] == value for c in cases()), "promo": bool(value)}.get(kind)
+        if not ok:
+            raise Err("Проверьте значение кнопки (ссылка начинается с https://)")
+        buttons = kv("buttons", [])
+        if len(buttons) >= 20:
+            raise Err("Не больше 20 кнопок")
+        set_cfg("buttons", buttons + [{"id": int(time.time() * 1000), "label": label, "type": kind,
+                                       "value": value, "place": place}])
+    elif act == "btn_del":
+        set_cfg("buttons", [b for b in kv("buttons", []) if b["id"] != p.get("id")])
+    else:
+        return False
+    return True
+
+
 
 
 # ---------- админка ----------
@@ -896,9 +957,10 @@ def admin(u, p):
                 raise Err("Проверьте кейс " + str(c[0]))
         set_cfg("gifts", gl)
         set_cfg("cases", cl)
-    elif not admin_extra(act, p) and act != "get":
+    elif not constructor(act, p) and not admin_extra(act, p) and act != "get":
         raise Err("Неизвестное действие")
-    return {"advent": cfg("advent"),
+    return {"advent": cfg("advent"), "mycases": kv("mycases", []), "allcases": cases(),
+            "auto_cases": kv("auto_cases", True), "buttons": kv("buttons", []),
             "tasks": [{**dict(t), "amount": t["amount"] / 100} for t in q("SELECT * FROM tasks ORDER BY id DESC")],
             "pending": [dict(r) for r in q("SELECT d.task, d.uid, d.note, t.title, u.name FROM task_done d "
                         "JOIN tasks t ON t.id=d.task JOIN users u ON u.id=d.uid WHERE d.status='pending' LIMIT 100")],

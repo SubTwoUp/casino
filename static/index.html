@@ -172,6 +172,9 @@ header{gap:6px}header .brand{font-size:18px}#promo{font-size:12px;padding:9px 8p
 .tile{aspect-ratio:1}.tile b{text-shadow:0 2px 8px #000,0 0 3px #000}
 #cv{max-height:46vh;object-fit:contain}
 .lv3 button.on{background:linear-gradient(135deg,#ff6a00,#ffae00);color:#160a00;opacity:1}#spd{width:100%;margin-bottom:8px}
+.art.own img,.art.own img:nth-of-type(1){width:100%;height:100%;left:0;top:0;object-fit:cover;animation:none;filter:none}
+.mybtns{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+#kg{max-height:300px}#kg .sel{outline:3px solid #ffd166}.wrow{align-items:center;gap:8px}.wrow img{width:36px;height:36px;border-radius:8px}.wrow span{flex:1}.wrow input{width:90px}
 </style>
 </head>
 <body>
@@ -257,7 +260,7 @@ const getBet=()=>lastBet[cur]=+$("#bet").value;
 const V={};
 let filter="all", desc=false;
 const ids_=c=>Object.keys(c[3]).filter(id=>S.gifts[id]).sort((a,b)=>S.gifts[b].price-S.gifts[a].price);
-function coverHTML(c){const ids=ids_(c), hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
+function coverHTML(c){if(/^\/u\//.test(c[4]||""))return `<div class="art own"><img src="${esc(c[4])}" alt=""></div>`;const ids=ids_(c), hero=ids[Math.min(2,ids.length-1)], show=[hero,...ids.filter(x=>x!==hero).slice(0,4)].filter(Boolean);
   return `<div class="art" style="--c:${esc(S.gifts[hero]?.color||"#ff7a00")}">${show.map(picHTML).join("")}<span class="drift"></span></div>`}
 V.cases=()=>{
   const F={all:["Все",()=>true],low:["До 200",c=>c[2]<=200],mid:["200–400",c=>c[2]>200&&c[2]<=400],top:["Дорогие",c=>c[2]>400]};
@@ -642,12 +645,12 @@ V.profile=()=>{
   $("#view").innerHTML=`<div class="box"><b>${esc(S.me.name)}</b><div class="mut">ID ${S.me.id}</div>
   <div>${CURS.map(c=>fmt(S.me[c])+" "+sym(c)).join(" · ")}</div><div class="mut">Баланс игровой, вывода нет</div></div>
   <div class="row"><input id="code" placeholder="Промокод"><button style="flex:0 0 130px" id="pr">Активировать</button></div>
-  ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button>':""}
+  ${S.me.admin?'<button class="main" id="adm">⚙️ Админ-панель</button><div class="row"><button id="bld">🧩 Конструктор кейсов и кнопок</button></div>':""}
   <h3>Мои подарки (${S.me.inv.length})</h3><div class="mut">Нажмите на подарок, чтобы продать</div>
   <div class="grid">${S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-s="${x.id}">${giftHTML(x.gift)}</div>`).join("")}</div>`;
   $("#pr").onclick=async()=>{const r=await api("promo",{code:$("#code").value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);await refresh();go("profile")}};
   document.querySelectorAll("[data-s]").forEach(e=>e.onclick=async()=>{if(await api("sell",{item:+e.dataset.s,cur})){SFX.gem(3);await refresh();go("profile")}});
-  if(S.me.admin)$("#adm").onclick=()=>admin({act:"get"});
+  if(S.me.admin){$("#adm").onclick=()=>admin({act:"get"});$("#bld").onclick=()=>{gen++;builder()}}
 };
 async function admin(p){
   const my=gen, a=await api("admin",p); if(!a||my!==gen)return;
@@ -696,6 +699,63 @@ async function admin(p){
   $("#sc").onclick=()=>{let g,c;try{g=JSON.parse(`[${v("jg")}]`);c=JSON.parse(`[${v("jc")}]`)}catch(e){return toast("Ошибка в тексте: проверьте запятые и кавычки")}run({act:"content",gifts:g,cases:c})};
 }
 
+async function press(b){
+  SFX.click();
+  if(b.type==="link"){if(tgw?.initData)b.value.startsWith("https://t.me/")?tgw.openTelegramLink(b.value):tgw.openLink(b.value);else window.open(b.value,"_blank","noopener")}
+  else if(b.type==="tab")go(b.value);
+  else if(b.type==="case"){const c=S.cases.find(x=>x[0]===b.value);if(c){go("cases");casePage(c)}else toast("Кейс удалён")}
+  else{const r=await api("promo",{code:b.value});if(r){celebrate(`+${fmt(r.amount)} ${sym(r.cur)}`);refresh()}}
+}
+
+/* ---- конструктор ---- */
+const PLACES={games:"Игры",cases:"Кейсы",profile:"Профиль"}, KINDS={link:"Открыть ссылку",tab:"Открыть раздел",case:"Открыть кейс",promo:"Активировать промокод"};
+const SECTIONS={games:"Игры",cases:"Кейсы",tasks:"Задания",bonus:"Бонусы",profile:"Профиль",upgrade:"Апгрейд",jump:"Прыжки",crash:"Ракета",mines:"Мины"};
+const shrink=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,420/Math.max(i.width,i.height)),c=document.createElement("canvas");
+  c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.9);if(!d.startsWith("data:image/webp"))d=c.toDataURL(file.type==="image/jpeg"?"image/jpeg":"image/png",.9);ok(d)};i.onerror=no;i.src=URL.createObjectURL(file)});
+async function builder(p={act:"get"},edit=null){
+  const my=gen, a=await api("admin",p); if(!a||my!==gen)return false;
+  if(p.act!=="get"){toast("Сохранено");await refresh();if(my!==gen)return true}
+  let pool={...(edit?.[3]||{})}, image="";
+  const mineIds=new Set(a.mycases.map(c=>c[0])), items=Object.keys(S.gifts).filter(id=>!S.gifts[id].hidden).sort((x,y)=>S.gifts[x].price-S.gifts[y].price);
+  $("#view").innerHTML=`<button id="back">‹ В профиль</button><h2>🧩 Конструктор</h2>
+  <div class="box"><b>${edit?"Изменить кейс":"Новый кейс"}</b>
+   <div class="row"><input id="kn" placeholder="Название" value="${esc(edit?.[1]||"")}"></div>
+   <div class="row"><input id="kp" type="number" inputmode="decimal" placeholder="Цена в ₽" value="${edit?.[2]||""}"></div>
+   <div class="mut">Иконка (необязательно, без неё соберётся из предметов)</div><div class="row"><input id="ki" type="file" accept="image/*"></div>
+   <div class="mut">Нажмите на предметы, затем задайте шанс каждому</div><div class="grid pick" id="kg"></div><div id="kw"></div><div class="mut" id="ke"></div>
+   <div class="row"><button class="main" id="ks">Сохранить кейс</button></div></div>
+  <div class="box"><b>Кейсы</b><label class="row"><input type="checkbox" id="auto" style="width:auto;flex:none" ${a.auto_cases?"checked":""}> Показывать стандартные</label>
+   ${a.allcases.map((c,i)=>`<div class="pl"><span>${esc(c[1])} · ${fmt(c[2])} ₽ ${mineIds.has(c[0])?"<small class=mut>свой</small>":""}</span><span><button data-ce="${i}">✎</button>${mineIds.has(c[0])?` <button data-cd="${esc(c[0])}">✕</button>`:""}</span></div>`).join("")}</div>
+  <div class="box"><b>Новая кнопка</b><div class="row"><input id="bl" placeholder="Надпись на кнопке"></div>
+   <div class="row"><select id="bp">${Object.entries(PLACES).map(([k,v])=>`<option value="${k}">Где: ${v}</option>`).join("")}</select></div>
+   <div class="row"><select id="bt">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+   <div class="row" id="bv"></div><div class="row"><button class="main" id="bs">Добавить кнопку</button></div>
+   ${a.buttons.map(b=>`<div class="pl"><span><b>${esc(b.label)}</b> <small class="mut">${PLACES[b.place]} · ${esc(b.value)}</small></span><button data-bd="${b.id}">✕</button></div>`).join("")}</div>`;
+  function paint(){
+    $("#kg").innerHTML=items.map(id=>`<button class="cell ${id in pool?"sel":""}" data-k="${id}" style="--c:${esc(S.gifts[id].color)}">${picHTML(id)}<b>${price(S.gifts[id].price)}</b></button>`).join("");
+    const ids=Object.keys(pool).filter(id=>S.gifts[id]), sum=ids.reduce((s,id)=>s+(+pool[id]||0),0);
+    $("#kw").innerHTML=ids.map(id=>`<div class="pl wrow">${picHTML(id)}<span>${esc(S.gifts[id].name)}</span><input type="number" inputmode="decimal" data-w="${id}" value="${pool[id]}"></div>`).join("");
+    document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const id=b.dataset.k;id in pool?delete pool[id]:pool[id]=10;SFX.click();const y=$("#kg").scrollTop;paint();$("#kg").scrollTop=y});
+    document.querySelectorAll("[data-w]").forEach(i=>i.oninput=()=>{pool[i.dataset.w]=+i.value;stat()});
+    stat();
+  }
+  function stat(){const ids=Object.keys(pool).filter(id=>S.gifts[id]), sum=ids.reduce((s,id)=>s+(+pool[id]||0),0), ev=sum?ids.reduce((s,id)=>s+S.gifts[id].price*pool[id],0)/sum:0, cost=+$("#kp").value;
+    $("#ke").textContent=sum?`Шансы считаются долями. Средний выигрыш ${fmt(ev)} ₽${cost?` · это ${Math.round(ev/cost*100)}% от цены`:""}`:""}
+  paint();$("#kp").oninput=stat;
+  const val=()=>{const t=$("#bt").value, opts=t==="tab"?Object.entries(SECTIONS):t==="case"?a.allcases.map(c=>[c[0],c[1]]):null;
+    $("#bv").innerHTML=opts?`<select id="val">${opts.map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join("")}</select>`:`<input id="val" placeholder="${t==="link"?"https://…":"КОД промокода"}">`};
+  val();$("#bt").onchange=val;
+  $("#back").onclick=()=>go("profile");
+  $("#ki").onchange=async()=>{const f=$("#ki").files[0];if(f)try{image=await shrink(f);toast("Иконка готова")}catch(e){toast("Не удалось прочитать картинку")}};
+  $("#ks").onclick=()=>builder({act:"case_save",id:edit&&mineIds.has(edit[0])?edit[0]:null,name:$("#kn").value,price:$("#kp").value,pool,image});
+  $("#auto").onchange=()=>builder({act:"auto_cases",on:$("#auto").checked},edit);
+  document.querySelectorAll("[data-ce]").forEach(b=>b.onclick=async()=>{await builder({act:"get"},a.allcases[b.dataset.ce]);scrollTo(0,0)});
+  document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{if(confirm("Удалить кейс?"))builder({act:"case_del",id:b.dataset.cd})});
+  $("#bs").onclick=()=>builder({act:"btn_save",label:$("#bl").value,place:$("#bp").value,type:$("#bt").value,value:$("#val").value});
+  document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>builder({act:"btn_del",id:+b.dataset.bd}));
+  return true;
+}
+
 /* ---- навигация ---- */
 const TABS=[["games","Игры"],["cases","Кейсы"],["tasks","Задания"],["bonus","Бонусы"]];
 function go(t){tab=t;gen++;closeModal();scrollTo(0,0);
@@ -703,6 +763,9 @@ function go(t){tab=t;gen++;closeModal();scrollTo(0,0);
   $("#nav").innerHTML=TABS.map(([id,n])=>`<button data-t="${id}" class="${id===t||(inGame&&id==="games")?"on":""}">${n}</button>`).join("");
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.t)});
   V[t]();
+  const mine=(S.buttons||[]).filter(b=>b.place===t);
+  if(mine.length){$("#view").insertAdjacentHTML("afterbegin",`<div class="mybtns">${mine.map(b=>`<button class="main" data-b="${b.id}">${esc(b.label)}</button>`).join("")}</div>`);
+    document.querySelectorAll("[data-b]").forEach(e=>e.onclick=()=>press(mine.find(b=>b.id===+e.dataset.b)))}
   if(inGame){$("#view").insertAdjacentHTML("afterbegin",'<button id="back">‹ Назад</button>');$("#back").onclick=()=>{SFX.click();go("games")}}}
 $("#curb").onclick=()=>{cur=CURS[(CURS.indexOf(cur)+1)%4];localStorage.cur=cur;SFX.click();bal();go(tab)};
 $("#promo").onclick=$("#ava").onclick=()=>{SFX.click();go("profile")};
