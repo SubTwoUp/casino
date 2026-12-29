@@ -333,11 +333,68 @@ def import_nft(source):
     return len(found)
 
 
+GIFT_NAMES = {"💝": "Сердечко", "🧸": "Мишка", "🎁": "Подарок", "🌹": "Роза", "🎂": "Торт", "💐": "Букет",
+              "🚀": "Ракета", "🍾": "Бутылка", "🏆": "Кубок", "💍": "Колечко", "💎": "Алмаз"}
+
+
+def import_tg_gifts():
+    """Обычные (не NFT) подарки Telegram: картинка и цена в звёздах из официального списка."""
+    saved, found = kv("tggifts", {}), {}
+    for gift in tg("getAvailableGifts")["gifts"]:
+        sticker = gift["sticker"]
+        emoji, thumb = str(sticker.get("emoji") or ""), sticker.get("thumbnail")
+        if gift.get("total_count") or emoji not in GIFT_NAMES or not thumb:
+            continue                      # только обычные, без лимитированных
+        old = saved.get(gift["id"])
+        img = old[2] if old else download(thumb["file_id"])
+        found[gift["id"]] = [GIFT_NAMES[emoji], gift["star_count"], img]
+    if found:
+        with LOCK:
+            set_cfg("tggifts", found)
+    print("Обычные подарки Telegram:", len(found))
+
+
+def tg_loop():
+    while True:
+        try:
+            with IMPORT_LOCK:
+                import_tg_gifts()
+            time.sleep(6 * 3600)
+        except Exception as e:
+            print("Обычные подарки: ошибка", type(e).__name__)
+            time.sleep(60)
+
+
+def download(file_id):
+    """Скачивает картинку из Telegram на диск и возвращает её адрес в приложении."""
+    path = tg("getFile", file_id=file_id)["file_path"]
+    with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
+        raw = r.read(1_000_000)
+    ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw.startswith(b"\xff\xd8") else "webp"
+    name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    (UPLOADS / name).write_bytes(raw)
+    return "/u/" + name
+
+
+def cheap_cases():
+    """Дешёвые кейсы из обычных подарков. Цена задаётся в звёздах."""
+    g, star, out = gifts(), rates()["star"], []
+    for n, (title, stars) in enumerate((("Мини", 20), ("Сердечко", 35), ("Мишка", 50))):
+        cost = max(1, round(stars * star))
+        pool = [k for k in g if k.startswith("tg_") and cost / 2 <= g[k]["price"] <= cost * 3]
+        if len(pool) >= 2:
+            weights = case_weights([g[k]["price"] for k in pool], cost)
+            total = sum(weights)
+            out.append([f"tg{n}", title, cost, {k: round(w / total * 1e6, 3) for k, w in zip(pool, weights)}])
+    return out
+
+
 def cases():
     """Свои кейсы из конструктора + стандартные (их можно выключить)."""
     r = q1("SELECT v FROM kv WHERE k='mycases'")
     mine = json.loads(r["v"]) if r else []
-    base = auto_cases() if kv("auto_cases", True) or not mine else []
+    base = cheap_cases() + auto_cases() if kv("auto_cases", True) or not mine else []
     own, hidden = {c[0]: c for c in mine}, set(kv("hidden_cases", []))
     ids = {c[0] for c in base}
     # изменённый стандартный кейс остаётся на своём месте
@@ -399,6 +456,9 @@ def gifts():
     for key, (name, price_ton, img) in nft.items():
         out["nft_" + key] = {"id": "nft_" + key, "name": name, "price": round(MARKET.get(collection(key), price_ton) * ton), "icon": "🎁",
                              "color": "#ff8a00", "img": img, "hidden": False}
+    for gid, (name, stars, img) in kv("tggifts", {}).items():
+        out["tg_" + gid] = {"id": "tg_" + gid, "name": name, "price": round(stars * rates()["star"]), "icon": "🎁",
+                            "color": "#ff5c8a", "img": img, "hidden": False}
     for gid, change in kv("itemfx", {}).items():
         if gid in out:
             out[gid].update(change)
@@ -1411,6 +1471,7 @@ if __name__ == "__main__":
             threading.Thread(target=set_menu_button, daemon=True).start()
         threading.Thread(target=sources_loop, daemon=True).start()
         threading.Thread(target=market_loop, daemon=True).start()
+        threading.Thread(target=tg_loop, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
