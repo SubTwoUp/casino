@@ -925,6 +925,10 @@ def admin(u, p):
         DB.execute("DELETE FROM promo WHERE code=?", (p["code"],))
         DB.execute("DELETE FROM promo_used WHERE code=?", (p["code"],))
     elif act in ("give", "ban"):
+        if not str(p.get("uid") or "").strip().isdigit():
+            raise Err("Сначала выберите игрока в списке или впишите его ID")
+        if act == "give" and not str(p.get("amount") or "").strip():
+            raise Err("Впишите сумму")
         uid = int(p["uid"])
         if not q1("SELECT 1 FROM users WHERE id=?", uid):
             raise Err("Игрок не найден (он должен хоть раз открыть приложение)")
