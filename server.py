@@ -2,7 +2,7 @@
 """Демо-казино на «NFT-подарках»: мини-приложение Telegram + бот.
 Только игровой баланс: ни пополнений, ни вывода. Нужен лишь Python 3.10+."""
 import base64, hashlib, hmac, json, math, os, random, re, sqlite3, threading, time
-import urllib.parse, urllib.request
+import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -209,7 +209,8 @@ def import_nft(source):
     else:
         method, args = "getChatGifts", {"chat_id": "@" + source.lstrip("@")}
     found, offset = {}, ""
-    for _ in range(10):
+    have = {v[2] for v in nft_list().values()}
+    for _ in range(50):
         page = tg(method, offset=offset, limit=100, **args)
         for owned in page.get("gifts", []):
             if owned.get("type") != "unique":
@@ -217,7 +218,9 @@ def import_nft(source):
             gift = owned["gift"]
             key = gift["base_name"].replace(" ", "").replace("\u2019", "'").lower()
             thumb = gift["model"]["sticker"].get("thumbnail")
-            if key not in FLOOR or key in found or not thumb:
+            model = str(gift["model"].get("name") or "")
+            item = key + "-" + hashlib.sha1(model.encode()).hexdigest()[:8]
+            if key not in FLOOR or item in found or not thumb:
                 continue
             path = tg("getFile", file_id=thumb["file_id"])["file_path"]
             with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
@@ -226,7 +229,9 @@ def import_nft(source):
             name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
             UPLOADS.mkdir(parents=True, exist_ok=True)
             (UPLOADS / name).write_bytes(raw)
-            found[key] = [gift["base_name"], float(FLOOR[key]), "/u/" + name]
+            if "/u/" + name not in have:
+                have.add("/u/" + name)
+                found[item] = [f"{gift['base_name']} · {model}".strip(" ·"), float(FLOOR[key]), "/u/" + name]
         offset = page.get("next_offset")
         if not offset:
             break
@@ -253,7 +258,7 @@ def auto_cases():
     ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: g[k]["price"])
     if len(ids) < 4:
         return cfg("cases")
-    out, size = [], min(len(ids), max(4, len(ids) // 3))
+    out, size = [], min(len(ids), 30, max(4, len(ids) // 3))
     names = ["Старт", "Новичок", "Удача", "Стиль", "Коллекция", "Премиум", "Алмаз", "Элита", "Легенда"]
     last = len(ids) - size
     starts = sorted({round(last * k / 8) for k in range(9)})
@@ -370,6 +375,19 @@ def sell(u, p):
     DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
     add(u["id"], cur, in_cur(gifts()[r["gift"]]["price"], cur))
     return {}
+
+
+def sell_all(u, p):
+    g = gifts()
+    rows = [r for r in q("SELECT * FROM inv WHERE uid=?", u["id"]) if r["gift"] in g]
+    if not rows:
+        raise Err("Инвентарь пуст")
+    total = sum(g[r["gift"]]["price"] for r in rows)
+    for r in rows:
+        DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
+    DB.execute("UPDATE users SET rub=rub+? WHERE id=?", (int(round(total * 100)), u["id"]))
+    cur = check_cur(p.get("cur"))
+    return {"count": len(rows), "amount": total / rates()[cur], "cur": cur}
 
 
 # ---------- мины ----------
@@ -977,7 +995,7 @@ def admin(u, p):
 
 
 API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
-       "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "open": open_case, "sell": sell,
+       "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "open": open_case, "sell": sell, "sell_all": sell_all,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
        "crash": crash_state, "crash_bet": crash_bet, "crash_cash": crash_cash,
@@ -1080,8 +1098,16 @@ class Handler(SimpleHTTPRequestHandler):
 def tg(method, **params):
     req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}",
                                  json.dumps(params).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return json.load(r)["result"]
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.load(r)["result"]
+        except urllib.error.HTTPError:
+            raise
+        except urllib.error.URLError:
+            if attempt == 2 or method == "sendMessage":
+                raise
+            time.sleep(2)
 
 
 def bot_reply(uid, name, text):
@@ -1122,6 +1148,12 @@ def load_sources():
             print("NFT из", source, "ошибка:", type(e).__name__, why)
 
 
+def sources_loop():
+    while True:
+        load_sources()
+        time.sleep(6 * 3600)
+
+
 def set_menu_button():
     """Кнопка «Играть» рядом с полем ввода."""
     try:
@@ -1156,7 +1188,7 @@ if __name__ == "__main__":
     if TOKEN:
         if WEBAPP_URL:
             threading.Thread(target=set_menu_button, daemon=True).start()
-        threading.Thread(target=load_sources, daemon=True).start()
+        threading.Thread(target=sources_loop, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
