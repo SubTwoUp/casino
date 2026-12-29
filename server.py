@@ -101,9 +101,7 @@ DEFAULTS = {
     "star_rate": 1.5,       # рублей за 1 звезду (официального API курса нет)
     "auto_rate": True,      # курс грама брать с биржи
     "bots": True,           # демо-боты в рулетке
-    "advent": {"start": "2026-12-28", "rewards": [
-        ["rub", 50], ["rub", 75], ["gift", "heart"], ["gram", 1], ["rub", 150], ["gift", "rose"], ["rub", 200],
-        ["gram", 2], ["gift", "cake"], ["rub", 300], ["gift", "rocket"], ["gram", 3], ["rub", 500], ["gift", "ring"]]},
+    "advent": {"start": "2026-12-28", "rewards": [["rub", n] for n in (5, 7, 10, 10, 15, 15, 20, 20, 25, 25, 30, 35, 40, 50)]},
     "gifts": [  # id, название, цена в рублях, значок, цвет, своя картинка
         ["bear", "Свеча", 50, "🎁", "#e8707a", ""],
         ["lolly", "Леденец", 70, "🎁", "#4aa3c7", ""],
@@ -907,7 +905,7 @@ def advent_open(u, p):
 def tasks_list(u, p):
     done = {r["task"]: r["status"] for r in q("SELECT * FROM task_done WHERE uid=?", u["id"])}
     try:
-        nick = {"name": "@" + bot_username(), "amount": NICK_REWARD / 100, "done": kv(f"nick:{u['id']}", "") == today()}
+        nick = {"name": "@" + bot_username(), "amount": NICK_REWARD / 100, "done": kv(f"nick:{u['id']}", "") == str(today())}
     except Exception:
         nick = None
     return {"nick": nick, "tasks": [{**dict(t), "amount": t["amount"] / 100, "status": done.get(t["id"])}
@@ -956,9 +954,6 @@ def bot_username():
     return BOT["username"]
 
 
-def today():
-    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 3 * 3600))     # по Москве
-
 
 def nick_ok(uid):
     """Есть ли сейчас юз бота в имени или фамилии человека. Идёт вне общего замка."""
@@ -971,9 +966,9 @@ def nick_ok(uid):
 
 
 def nick_pay(uid):
-    if kv(f"nick:{uid}", "") == today():
+    if kv(f"nick:{uid}", "") == str(today()):
         return False
-    set_cfg(f"nick:{uid}", today())
+    set_cfg(f"nick:{uid}", str(today()))
     add(uid, "rub", NICK_REWARD)
     return True
 
@@ -994,7 +989,7 @@ def nick_loop():
         for uid in users:
             try:
                 with LOCK:
-                    paid = kv(f"nick:{uid}", "") == today()
+                    paid = kv(f"nick:{uid}", "") == str(today())
                 if not paid and nick_ok(uid):
                     with LOCK:
                         nick_pay(uid)
