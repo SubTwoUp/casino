@@ -377,6 +377,15 @@ def download(file_id):
     return "/u/" + name
 
 
+MONEY = (5, 7, 10, 15, 20, 30)       # ₽: выпадают деньгами сразу на баланс
+
+
+def farm_case():
+    weights = case_weights(list(MONEY), 10)
+    total = sum(weights)
+    return ["farm", "Фарм", 10, {f"money_{m}": round(w / total * 1e6, 3) for m, w in zip(MONEY, weights)}]
+
+
 def cheap_cases():
     """Дешёвые кейсы из обычных подарков. Цена задаётся в звёздах."""
     g, star, out = gifts(), rates()["star"], []
@@ -394,7 +403,7 @@ def cases():
     """Свои кейсы из конструктора + стандартные (их можно выключить)."""
     r = q1("SELECT v FROM kv WHERE k='mycases'")
     mine = json.loads(r["v"]) if r else []
-    base = cheap_cases() + auto_cases() if kv("auto_cases", True) or not mine else []
+    base = [farm_case()] + cheap_cases() + auto_cases() if kv("auto_cases", True) or not mine else []
     own, hidden = {c[0]: c for c in mine}, set(kv("hidden_cases", []))
     ids = {c[0] for c in base}
     # изменённый стандартный кейс остаётся на своём месте
@@ -459,6 +468,9 @@ def gifts():
     for gid, (name, stars, img) in kv("tggifts", {}).items():
         out["tg_" + gid] = {"id": "tg_" + gid, "name": name, "price": round(stars * rates()["star"]), "icon": "🎁",
                             "color": "#ff5c8a", "img": img, "hidden": False}
+    for m in MONEY:
+        out[f"money_{m}"] = {"id": f"money_{m}", "name": f"{m} ₽", "price": m, "icon": "💰", "color": "#3ddc84",
+                             "img": "gifts/money.svg", "hidden": True}
     for gid, change in kv("itemfx", {}).items():
         if gid in out:
             out[gid].update(change)
@@ -542,7 +554,11 @@ def open_case(u, p):
     take(u["id"], cur, in_cur(case[2], cur) * n)
     won = []
     for win in RNG.choices([k for k, _ in pool], [w for _, w in pool], k=n):
-        item = DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], win)).lastrowid
+        if win.startswith("money_"):
+            add(u["id"], cur, in_cur(g[win]["price"], cur))
+            item = None
+        else:
+            item = DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], win)).lastrowid
         won.append({"gift": win, "item": item})
         DROPS.insert(0, {"name": u["name"], "gift": win})
     del DROPS[20:]

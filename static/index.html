@@ -344,14 +344,15 @@ function casePage(c){
     })(t0);
   };
   function prize(won){
+    const gifts=won.filter(x=>x.item);
     const total=won.reduce((a,x)=>a+S.gifts[x.gift].price,0), one=won.length===1;
     modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${picHTML(won[0].gift)}</div><div>${price(S.gifts[won[0].gift].price)}</div></div>`
       :`<div class="grid pop">${won.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`)).join("")}</div>`}
-      <div class="row"><button id="sell" class="green">Продать за ${price(total)}</button><button id="keep">Оставить</button></div>`);
+      ${gifts.length?`<div class="row"><button id="sell" class="green">Продать за ${price(gifts.reduce((a,x)=>a+S.gifts[x.gift].price,0))}</button><button id="keep">Оставить</button></div>`:`<p style="text-align:center">Деньги уже на балансе</p><div class="row"><button id="keep" class="green">Забрать</button></div>`}`);
     celebrate(one?"Выпало: "+S.gifts[won[0].gift].name:"Открыто: "+won.length);
     const done=()=>{busy=false;closeModal();if(my===gen)start();refresh()};
     $("#keep").onclick=done;
-    $("#sell").onclick=async()=>{$("#sell").disabled=true;for(const x of won)await api("sell",{item:x.item,cur});SFX.gem(4);done()};
+    if($("#sell"))$("#sell").onclick=async()=>{$("#sell").disabled=true;for(const x of gifts)await api("sell",{item:x.item,cur});SFX.gem(4);done()};
   }
   start();
 }
