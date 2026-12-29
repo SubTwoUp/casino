@@ -140,6 +140,34 @@ h2{font-size:22px;margin:16px 0 10px}
 #mbox{max-height:90vh;overflow:auto}
 nav{border-radius:99px;padding:7px}nav button{font-size:14px;font-weight:800;padding:13px 0;border-radius:99px}nav button.on{border-radius:99px}
 nav:before{content:"";position:absolute;left:26px;right:26px;top:-5px;height:8px;border-radius:50% 50% 40% 60%/100% 100% 30% 30%;background:linear-gradient(#fff,#ffe2bf)}
+/* v3 */
+.tile{padding:0;aspect-ratio:.82;animation:rise .4s both}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s}.tile:active img{transform:scale(1.08)}.tile b{z-index:2}
+.tile:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0000 40%,#ffffff26 50%,#0000 60%) 200% 0/250% 100%;animation:shine 3.5s infinite}@keyframes shine{to{background-position:-100% 0}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.mults button{width:36px;height:36px}#fast{width:100%;margin-top:10px}#fast.on{background:linear-gradient(135deg,#ff6a00,#ffae00);color:#160a00}
+#sky{height:240px;overflow:hidden;position:relative;border-radius:22px;background:linear-gradient(#1b1030,#7a3208 75%,#ff8a1f);margin:8px 0}
+#world{position:absolute;inset:0;transition:transform .5s}
+.isle{position:absolute;width:78px;height:34px;border-radius:8px 8px 40px 40px;background:linear-gradient(#4ccf63 9px,#7a4a2a 9px);text-align:center;font-size:12px;font-weight:900;padding-top:12px;animation:bob 2.4s ease-in-out infinite alternate}
+.isle.done{filter:brightness(1.3) drop-shadow(0 0 8px #ffd166)}@keyframes bob{to{margin-top:5px}}
+.isle.sink{animation:sink .7s forwards}@keyframes sink{to{transform:translateY(110px) rotate(20deg);opacity:0}}
+#hero{position:absolute;width:70px;z-index:2;transition:left .5s linear,top .5s}
+#hero.hop{animation:hop .5s}@keyframes hop{50%{transform:translateY(-58px) rotate(-10deg)}}
+#hero.fall{animation:fallh .7s .05s forwards}@keyframes fallh{to{transform:translateY(190px) rotate(160deg)}}
+#dial{position:relative;width:min(300px,86vw);aspect-ratio:1;margin:8px auto;border-radius:50%}
+#ticks{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#ffffff55 0 .7deg,#0000 .7deg 6deg);-webkit-mask:radial-gradient(#0000 66%,#000 66% 70%,#0000 70%);mask:radial-gradient(#0000 66%,#000 66% 70%,#0000 70%)}
+#dial #ring{position:absolute;inset:7%;width:auto;height:auto;margin:0}#dial #ring:after{display:none}
+#core{position:absolute;inset:14%;border-radius:50%;background:#1a120c;border:2px solid #4a3320;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800}
+#core img{width:52%;border-radius:18px;animation:float 1.6s ease-in-out infinite alternate}
+#core em,.slots em{font-style:normal;width:56px;height:56px;border-radius:50%;border:2px solid #4a3320;display:grid;place-items:center;font-size:28px;font-weight:400}
+#dial #needle{position:absolute;inset:0;pointer-events:none}#dial #needle:before{display:none}
+#needle i{position:absolute;left:50%;top:5%;margin-left:-13px;border:13px solid #0000;border-top:30px solid #ffd166;filter:drop-shadow(0 0 8px #ff7a00)}
+#dial.spinning{animation:pulse .5s infinite alternate}@keyframes pulse{to{box-shadow:0 0 40px #ff7a0088}}
+#dial.won{box-shadow:0 0 60px #4ade80;animation:pop .5s}#dial.lost{box-shadow:0 0 50px #ff4d6a;animation:shake .5s}
+#chance{text-align:center;margin:8px}#chance b{font-size:24px;color:#ffae00}
+.slots{display:flex;align-items:center;gap:6px}.slots button{flex:1;min-width:0;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.slots img{width:66px;border-radius:14px}.slots small{color:var(--mut)}.slots b{font-size:13px}
+#act:disabled{opacity:.5}button.cell{width:100%;color:#fff}.cell b{font-size:12px}
+.cells button.gem{animation:flipc .45s;box-shadow:0 0 14px #4ade8088}.cells button.bomb{animation:flipc .45s}@keyframes flipc{from{transform:rotateY(90deg) scale(1.2)}}
+.cells button.blast{animation:blast .6s;box-shadow:0 0 30px 12px #ff7a00;position:relative;z-index:2}@keyframes blast{40%{transform:scale(1.6) rotate(12deg)}}
+#cash{margin-top:8px}
 </style>
 </head>
 <body>
@@ -197,7 +225,7 @@ const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
   return /^(https:\/\/|\/u\/|gifts\/)/.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon)};
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
   const pic=picHTML(id);
-  return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i>${esc(g.name)}<br><b>${price(g.price)}</b>${extra}</div>`};
+  return `<div class="gift" style="--c:${esc(g.color)}"><i>${pic}</i><b>${price(g.price)}</b>${extra}</div>`};
 const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button></div>`;
 function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SFX.click();$("#bet").value=+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
 const getBet=()=>lastBet[cur]=+$("#bet").value;
@@ -226,15 +254,15 @@ function casePage(c){
   $("#view").innerHTML=`<button id="back">‹ Назад</button>
   <div class="stage"><div class="shead">${coverHTML(c)}<h2>${esc(c[1])}</h2></div>
   <div id="reels"></div><button class="main" id="go"></button>
-  <div class="mults">${[1,2,3,4,5].map(n=>`<button data-n="${n}">x${n}</button>`).join("")}<button id="fast">⚡</button><button id="snd">${mute?"🔇":"🔊"}</button></div></div>
-  <h2>Что может выпасть</h2><div class="grid">${ids.map(id=>cell(id,`<span>${esc(S.gifts[id].name)}</span><b>${price(S.gifts[id].price)}</b><small>${(c[3][id]/sum*100).toFixed(c[3][id]/sum<.01?3:1)}%</small>`)).join("")}</div>`;
+  <div class="mults">${[1,2,3,4,5,6].map(n=>`<button data-n="${n}">x${n}</button>`).join("")}<button id="snd">${mute?"🔇":"🔊"}</button></div><button id="fast"></button></div>
+  <h2>Что может выпасть</h2><div class="grid">${ids.map(id=>cell(id,`<b>${price(S.gifts[id].price)}</b><small>${(c[3][id]/sum*100).toFixed(c[3][id]/sum<.01?3:1)}%</small>`)).join("")}</div>`;
   scrollTo(0,0);
   const reels=()=>$("#reels").innerHTML=Array.from({length:count},()=>`<div class="reel ${count>1?"sm":""}"><div class="tape">${Array.from({length:40},()=>cell(rnd())).join("")}</div></div>`).join("");
   const place=(t,x)=>t.style.transform=`translateX(${-x}px)`;
   const pos=(t,i)=>{const e=t.children[i];return e.offsetLeft+e.offsetWidth/2-t.parentNode.clientWidth/2};
   function paint(){
     document.querySelectorAll("[data-n]").forEach(b=>b.className=+b.dataset.n===count?"on":"");
-    $("#fast").className=fast?"on":"";$("#go").textContent="Открыть за "+price(c[2]*count);$("#go").disabled=busy;
+    $("#fast").className=fast?"on":"";$("#fast").textContent="⚡ Ускоренное открытие: "+(fast?"вкл":"выкл");$("#go").textContent="Открыть за "+price(c[2]*count);$("#go").disabled=busy;
   }
   function start(){reels();document.querySelectorAll(".tape").forEach(t=>place(t,pos(t,3)));paint()}
   $("#back").onclick=()=>{SFX.click();go("cases")};
@@ -248,7 +276,7 @@ function casePage(c){
     S.me[cur]-=c[2]*count/S.rates[cur];bal();reels();
     const tapes=[...document.querySelectorAll(".tape")];
     tapes.forEach((t,i)=>t.children[34].outerHTML=cell(r.won[i].gift));
-    const from=tapes.map(t=>pos(t,3)), to=tapes.map(t=>pos(t,34)+Math.random()*40-20), T=fast?1400:5200, t0=performance.now();
+    const from=tapes.map(t=>pos(t,3)), to=tapes.map(t=>pos(t,34)+Math.random()*40-20), T=fast?900:5200, t0=performance.now();
     let last=0;
     (function step(now){
       if(my!==gen)return;
@@ -262,7 +290,7 @@ function casePage(c){
   };
   function prize(won){
     const total=won.reduce((a,x)=>a+S.gifts[x.gift].price,0), one=won.length===1;
-    modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${picHTML(won[0].gift)}</div><b>${esc(S.gifts[won[0].gift].name)}</b><div>${price(S.gifts[won[0].gift].price)}</div></div>`
+    modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${picHTML(won[0].gift)}</div><div>${price(S.gifts[won[0].gift].price)}</div></div>`
       :`<div class="grid pop">${won.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`)).join("")}</div>`}
       <div class="row"><button id="sell" class="green">Продать за ${price(total)}</button><button id="keep">Оставить</button></div>`);
     celebrate(one?"Выпало: "+S.gifts[won[0].gift].name:"Открыто: "+won.length);
@@ -275,7 +303,7 @@ function casePage(c){
 
 /* ---- краш ---- */
 V.crash=()=>{
-  const my=gen; let st,got=0,prev="";
+  const my=gen; let st,got=0,prev="";const rk=new Image();rk.src="games/rk.svg";
   $("#view").innerHTML=`<div class="box" id="cbox"><div id="cx">…</div><canvas id="cv" width="600" height="340"></canvas></div>
   <div class="mut" id="hist"></div>${betRow()}<div class="row"><input id="auto" type="number" inputmode="decimal" placeholder="Автовывод, напр. 2.0"></div>
   <button class="main" id="act">Поставить</button><div class="box" id="list"></div>`;
@@ -313,8 +341,11 @@ V.crash=()=>{
       if(st.state!=="bet"){
         const tm=Math.max(8,T),mm=Math.max(2,m),P=t=>[20+t/tm*540,320-(Math.exp(st.grow*t)-1)/(mm-1)*270];
         c.beginPath();c.moveTo(20,320);for(let i=1;i<=60;i++)c.lineTo(...P(T*i/60));
-        c.strokeStyle=st.state==="end"?"#ff4d6a":"#ff7a00";c.lineWidth=6;c.stroke();
-        c.font="40px serif";const [x,y]=P(T);c.fillText(st.state==="end"?"💥":"🚀",x-20,y+10);
+        c.shadowColor="#ff7a00";c.shadowBlur=18;c.strokeStyle=st.state==="end"?"#ff4d6a":"#ff7a00";c.lineWidth=6;c.stroke();c.shadowBlur=0;
+        const [x,y]=P(T);
+        if(st.state==="end"){for(let i=0;i<22;i++){const a=i*.9,d=18+(i*13)%46+Math.sin(performance.now()/90+i)*5;c.fillStyle=["#ffd166","#ff7a00","#ff4d4d"][i%3];c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,3+i%5,0,7);c.fill()}}
+        else{for(let i=0;i<14;i++){const k=(performance.now()/300+i/14)%1;c.fillStyle=`rgba(255,${190-k*140|0},30,${1-k})`;c.beginPath();c.arc(x-k*70,y+k*46+Math.sin(i*7)*7*k,11*(1-k)+2,0,7);c.fill()}
+          if(rk.complete){c.save();c.translate(x,y);c.rotate(Math.sin(performance.now()/120)*.05);c.drawImage(rk,-38,-38,76,76);c.restore()}}
       }
       const e=$("#cx"), left=Math.max(0,st.left-(performance.now()-got)/1000);
       e.textContent=st.state==="bet"?`Старт через ${left.toFixed(1)}`:m.toFixed(2)+"x";
@@ -351,6 +382,7 @@ V.mines=()=>{
   function done(){
     if(!g?.over)return;
     if(g.boom!==undefined){SFX.boom();haptic("error");$("#mb").className="box shake"}else celebrate(`+${fmt(g.win)} ${sym(g.cur)}`);
+    if(g.boom!==undefined)cells[g.boom]?.classList.add("blast");
     S.mines=null;refresh();
   }
   cells.forEach(c=>c.onclick=async()=>{if(busy)return;busy=true;
@@ -433,57 +465,107 @@ V.roulette=()=>{
 };
 
 /* ---- все игры ---- */
-const im=(id,x,y,w,r=0)=>`<image href="gifts/${id}.svg" x="${x}" y="${y}" width="${w}" height="${w}" transform="rotate(${r} ${x+w/2} ${y+w/2})"/>`;
-const rays=`<g fill="#fff" opacity=".09">${Array.from({length:12},(_,i)=>`<path d="M100 115L88-80h24z" transform="rotate(${i*30} 100 115)"/>`).join("")}</g>`;
-const GAMES=[
-["upgrade","Апгрейд","#8a1c00","#1c0500",'<circle cx="100" cy="112" r="72" fill="none" stroke="#ffb300" stroke-width="9"/><circle cx="100" cy="112" r="58" fill="#ff7a0044"/>'+im("crown",45,45,110)+'<path d="M70 195l30-24 30 24M70 220l30-24 30 24" stroke="#ffd166" stroke-width="12" fill="none"/>'],
-["crash","Краш","#3a1c6e","#0b0714",'<path d="M-5 225Q120 210 160 90" stroke="#ff9500" stroke-width="10" fill="none"/>'+im("rocket",65,35,130)+im("star",15,45,40)],
-["mines","Мины","#064e46","#03130f",[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="${31+i%3*48}" y="${52+(i/3|0)*48}" width="42" height="42" rx="10" fill="#fff" opacity="${[1,5,6].includes(i)?.4:.13}"/>`).join("")+im("gem",77,50,46)+im("gem_blue",125,98,46)+im("gem_green",29,146,46)],
-["hilo","Hi-Lo","#7a3b00","#160a00",'<rect x="35" y="60" width="80" height="120" rx="12" fill="#fff" transform="rotate(-14 75 120)"/><rect x="90" y="60" width="80" height="120" rx="12" fill="#ffd166" transform="rotate(12 130 120)"/><text x="52" y="135" font-size="46" font-weight="900" fill="#d62246" transform="rotate(-14 75 120)">A♥</text><text x="108" y="138" font-size="46" font-weight="900" fill="#160a00" transform="rotate(12 130 120)">K♠</text>'],
-["roulette","Рулетка","#a3124a","#1b0412",["#ff7a00","#ffd166","#e5484d","#2ed47a","#4cc9f0","#c77dff","#ff9f1c","#f72585"].map((c,i)=>`<path d="M100 118L100 40A78 78 0 0 1 155 63z" fill="${c}" transform="rotate(${i*45} 100 118)"/>`).join("")+'<circle cx="100" cy="118" r="26" fill="#160a00" stroke="#ffd166" stroke-width="6"/><path d="M86 22h28l-14 30z" fill="#fff"/>']];
+const GAMES=[["upgrade","Апгрейд"],["jump","Прыжки"],["crash","Ракета"],["mines","Мины"]];
 V.games=()=>{
-  $("#view").innerHTML=`<h2>Игры</h2><div class="two">${GAMES.map(([id,n,a,c,art])=>`<button class="tile" data-g="${id}" style="background:radial-gradient(circle at 50% 45%,${a},${c} 85%)"><svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice">${rays}${art}</svg><b>${n}</b></button>`).join("")}</div>`;
+  $("#view").innerHTML=`<h2>Игры</h2><div class="two">${GAMES.map(([id,n])=>`<button class="tile" data-g="${id}"><img src="games/${id==="crash"?"rocket":id}.svg" alt=""><b>${n}</b></button>`).join("")}</div>`;
   document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{SFX.click();go(b.dataset.g)});
+};
+
+/* ---- прыжки ---- */
+V.jump=()=>{
+  let g=S.jump, busy=false;const my=gen;
+  $("#view").innerHTML=`<div id="sky"><div id="world"></div></div><div class="mut" id="info" style="text-align:center"></div>${betRow()}<button id="act"></button><button id="cash" class="green">Забрать</button>`;
+  bindBet();
+  const X=i=>30+i*110, Y=i=>i%2?118:146;
+  function world(){
+    const m=g?.mults||Array.from({length:15},(_,i)=>+(.97/.8**(i+1)).toFixed(2));
+    $("#world").innerHTML=Array.from({length:16},(_,i)=>`<div class="isle" id="i${i}" style="left:${X(i)}px;top:${Y(i)}px">${i?"x"+m[i-1]:"Старт"}</div>`).join("")+'<img id="hero" src="games/cow.svg" alt="">';
+  }
+  function place(i){const h=$("#hero");h.style.left=X(i)+4+"px";h.style.top=Y(i)-62+"px";$("#world").style.transform=`translateX(${-Math.max(0,X(i)-90)}px)`;
+    document.querySelectorAll(".isle").forEach((e,k)=>e.classList.toggle("done",k<=i&&k>0))}
+  function paint(){
+    const live=g&&!g.over;
+    $("#act").className="main";$("#act").textContent=live?"Прыгнуть ➜":"Играть";$("#act").disabled=busy;
+    $("#cash").style.display=live&&g.step?"block":"none";
+    if(live)$("#cash").textContent=`Забрать ${fmt(g.bet*g.mult)} ${sym(g.cur)}`;
+    $("#bet").disabled=!!live;$("#info").textContent=live?`Множитель x${g.mult}`:"Прыгайте по островам и забирайте вовремя";
+  }
+  async function run(name,p){
+    if(busy)return;busy=true;paint();
+    const before=g&&!g.over?g.step:0, r=await api(name,p);
+    if(!r||my!==gen){busy=false;return my===gen&&paint()}
+    if(name==="jump_start"){g=r;world();place(0);await refresh()}
+    else if(name==="jump_go"){
+      const to=r.fell?before+1:r.step, h=$("#hero");SFX.card();h.classList.remove("hop");void h.offsetWidth;h.classList.add("hop");place(to);g=r;
+      await new Promise(z=>setTimeout(z,520));if(my!==gen)return;
+      if(r.fell){$("#i"+to).classList.add("sink");h.classList.add("fall");SFX.lose();haptic("error")}else SFX.gem(r.step);
+    }else g=r;
+    S.jump=r.over?null:r;busy=false;
+    if(r.over){if(r.win)celebrate(`+${fmt(r.win)} ${sym(r.cur)}`);refresh()}
+    paint();
+  }
+  $("#act").onclick=()=>g&&!g.over?run("jump_go",{}):run("jump_start",{bet:getBet(),cur});
+  $("#cash").onclick=()=>run("jump_cash",{});
+  world();place(g&&!g.over?g.step:0);paint();
 };
 
 /* ---- апгрейдер ---- */
 V.upgrade=()=>{
-  let item=null,target=null,busy=false,angle=0;const my=gen;
-  $("#view").innerHTML=`<div class="box" id="ub"><div id="ring"><div id="needle"></div><div id="pct"></div></div><div id="pair" class="row"></div></div>
-  <div class="row">${[75,50,30,10,3].map(p=>`<button data-p="${p}" style="padding:8px 0">${p}%</button>`).join("")}</div>
-  <button class="main" id="act">Апгрейд</button><h4>Ваш подарок</h4><div class="grid pick" id="mine"></div><h4>Что хотите получить</h4><div class="grid pick" id="all"></div>`;
-  const own=()=>S.me.inv.find(x=>x.id===item), P=id=>S.gifts[id].price;
-  const chance=()=>own()&&target?Math.min(.8,.95*P(own().gift)/P(target)):0;
+  let item=null,amount=0,target=null,busy=false,angle=0;const my=gen;
+  $("#view").innerHTML=`<div id="dial"><div id="ticks"></div><div id="ring"></div><div id="core"></div><div id="needle"><i></i></div></div>
+  <div id="chance">Шанс улучшения <b>0 %</b></div>
+  <div class="slots"><button id="from"></button><span>➜</span><button id="to"></button></div>
+  <div class="row quick"><button data-x="rnd">✦</button><button data-x="2">×2</button><button data-x="4">×4</button><button data-x="8">×8</button></div>
+  <button class="main" id="act"></button>`;
+  const P=id=>S.gifts[id].price, own=()=>S.me.inv.find(x=>x.id===item&&S.gifts[x.gift]);
+  const value=()=>own()?P(own().gift):amount*S.rates[cur];
+  const better=()=>Object.keys(S.gifts).filter(id=>P(id)>value()).sort((a,b)=>P(a)-P(b));
+  const chance=()=>value()&&target?Math.min(.8,.95*value()/P(target)):0;
   function paint(){
-    if(!own()){item=null;target=null}
-    if(target&&own()&&P(target)<=P(own().gift))target=null;
+    if(target&&P(target)<=value())target=null;
     const c=chance();
-    $("#ring").style.background=`conic-gradient(#2ed47a 0 ${c*360}deg,#2e2318 0)`;
-    $("#pct").innerHTML=c?`${(c*100).toFixed(1)}%<span class="mut">шанс</span>`:`<span class="mut">выберите подарки</span>`;
-    $("#pair").innerHTML=(own()?giftHTML(own().gift):"<div></div>")+(target?giftHTML(target):"<div></div>");
-    $("#mine").innerHTML=S.me.inv.filter(x=>S.gifts[x.gift]).map(x=>`<div data-i="${x.id}" class="${x.id===item?"sel":""}">${giftHTML(x.gift)}</div>`).join("")||'<div class="mut" style="grid-column:1/-1">Пока пусто: откройте кейс</div>';
-    const min=own()?P(own().gift):0;
-    $("#all").innerHTML=Object.keys(S.gifts).filter(id=>P(id)>min).sort((a,b)=>P(a)-P(b)).map(id=>`<div data-to="${id}" class="${id===target?"sel":""}">${giftHTML(id)}</div>`).join("");
-    document.querySelectorAll("[data-i]").forEach(e=>e.onclick=()=>{if(busy)return;item=+e.dataset.i;SFX.click();paint()});
-    document.querySelectorAll("[data-to]").forEach(e=>e.onclick=()=>{if(busy)return;target=e.dataset.to;SFX.click();paint()});
-    $("#act").disabled=busy||!c;
+    $("#ring").style.background=`conic-gradient(#ffae00 0 ${c*360}deg,#2c2018 0)`;
+    $("#core").innerHTML=target?`${picHTML(target)}<b>${price(P(target))}</b>`:'<em>+</em><span>Выберите цель</span>';
+    $("#chance b").textContent=(c*100).toFixed(c?1:0)+" %";
+    $("#from").innerHTML=`<small>Ваша ставка</small>${own()?picHTML(own().gift)+`<b>${price(value())}</b>`:amount?`<em>${sym(cur)}</em><b>${fmt(amount)} ${sym(cur)}</b>`:`<em>+</em><b>Подарок или ${sym(cur)}</b>`}`;
+    $("#to").innerHTML=`<small>Хочу получить</small>${target?picHTML(target)+`<b>${price(P(target))}</b>`:"<em>+</em><b>Выбрать</b>"}`;
+    $("#act").disabled=busy||!c;$("#act").textContent=c?"⏫ Улучшить":value()?"Выберите цель":"Добавьте подарок или сумму";
   }
-  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
-    if(busy)return;if(!own())return toast("Сначала выберите свой подарок");
-    const want=b.dataset.p/100, list=Object.keys(S.gifts).filter(id=>P(id)>P(own().gift));
-    target=list.sort((a,b)=>Math.abs(.95*P(own().gift)/P(a)-want)-Math.abs(.95*P(own().gift)/P(b)-want))[0]||null;SFX.click();paint();
+  const tiles=(list,attr)=>list.map(([key,id])=>`<button class="cell" ${attr}="${key}" style="--c:${esc(S.gifts[id].color)}">${picHTML(id)}<b>${price(P(id))}</b></button>`).join("");
+  function pickFrom(){
+    if(busy)return;const inv=S.me.inv.filter(x=>S.gifts[x.gift]);
+    modal(`<h3>Ваша ставка</h3><div class="row"><input id="am" type="number" inputmode="decimal" placeholder="Сумма, ${sym(cur)}"><button id="amb">Поставить</button></div>
+    <div class="grid">${tiles(inv.map(x=>[x.id,x.gift]),"data-i")}</div>${inv.length?"":'<p class="mut">Подарков пока нет: откройте кейс</p>'}<div class="row"><button id="x">Закрыть</button></div>`);
+    $("#x").onclick=closeModal;
+    $("#amb").onclick=()=>{const v=+$("#am").value;if(!(v>0)||v>S.me[cur])return toast("Проверьте сумму");amount=v;item=null;closeModal();paint()};
+    document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{item=+b.dataset.i;amount=0;SFX.click();closeModal();paint()});
+  }
+  function pickTo(){
+    if(busy)return;
+    modal(`<h3>Хочу получить</h3><div class="grid">${tiles(better().map(id=>[id,id]),"data-to")}</div><div class="row"><button id="x">Закрыть</button></div>`);
+    $("#x").onclick=closeModal;
+    document.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{target=b.dataset.to;SFX.click();closeModal();paint()});
+  }
+  $("#from").onclick=pickFrom;$("#to").onclick=pickTo;
+  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{
+    if(busy)return;if(!value())return pickFrom();
+    const l=better(), want=value()*b.dataset.x;
+    target=(b.dataset.x==="rnd"?l[Math.random()*l.length|0]:l.sort((a,c)=>Math.abs(P(a)-want)-Math.abs(P(c)-want))[0])||null;SFX.click();paint();
   });
   $("#act").onclick=async()=>{
     if(busy)return;busy=true;paint();
-    const r=await api("upgrade",{item,target});if(!r){busy=false;return paint()}
-    const n=$("#needle");angle=Math.ceil(angle/360)*360+360*5+r.roll*360;
-    n.style.transition="transform 4.5s cubic-bezier(.12,.7,.1,1)";n.style.transform=`rotate(${angle}deg)`;
-    let d=60,t=0;(function tk(){if(my!==gen||t>4000)return;SFX.tick();d*=1.11;t+=d;setTimeout(tk,d)})();
+    const r=await api("upgrade",item?{item,target}:{amount,cur,target});if(!r){busy=false;return paint()}
+    const n=$("#needle");angle=Math.ceil(angle/360)*360+360*6+r.roll*360;
+    $("#dial").classList.add("spinning");
+    n.style.transition="transform 5s cubic-bezier(.1,.75,.08,1)";n.style.transform=`rotate(${angle}deg)`;
+    let d=50,t=0;(function tk(){if(my!==gen||t>4500)return;SFX.tick();d*=1.11;t+=d;setTimeout(tk,d)})();
     setTimeout(async()=>{
       if(my!==gen)return refresh();
-      if(r.win)celebrate("Улучшено: "+S.gifts[r.target].name);else{SFX.lose();haptic("error");toast("Не повезло");$("#ub").className="box shake"}
-      await refresh();busy=false;item=null;target=null;if(my===gen){$("#ub").className="box";paint()}
-    },4600);
+      $("#dial").classList.remove("spinning");$("#dial").classList.add(r.win?"won":"lost");
+      if(r.win)celebrate("Улучшено!");else{SFX.lose();haptic("error");toast("Не повезло")}
+      await refresh();
+      setTimeout(()=>{if(my!==gen)return;$("#dial").className="";busy=false;item=null;amount=0;target=null;paint()},1500);
+    },5100);
   };
   paint();
 };

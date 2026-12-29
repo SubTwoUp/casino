@@ -102,39 +102,39 @@ DEFAULTS = {
         ["rub", 50], ["rub", 75], ["gift", "heart"], ["gram", 1], ["rub", 150], ["gift", "rose"], ["rub", 200],
         ["gram", 2], ["gift", "cake"], ["rub", 300], ["gift", "rocket"], ["gram", 3], ["rub", 500], ["gift", "ring"]]},
     "gifts": [  # id, название, цена в рублях, значок, цвет, своя картинка
-        ["bear", "Мишка", 50, "🎁", "#8d6e63", ""],
-        ["lolly", "Леденец", 70, "🎁", "#ec407a", ""],
-        ["heart", "Сердце", 90, "🎁", "#ec407a", ""],
-        ["cupcake", "Капкейк", 120, "🎁", "#f06292", ""],
-        ["rose", "Роза", 150, "🎁", "#e53935", ""],
-        ["star", "Звезда", 200, "🎁", "#fbc02d", ""],
-        ["cake", "Торт", 250, "🎁", "#ffb74d", ""],
-        ["potion", "Зелье", 320, "🎁", "#ab47bc", ""],
-        ["globe", "Снежный шар", 380, "🎁", "#64b5f6", ""],
-        ["rocket", "Ракета", 450, "🎁", "#42a5f5", ""],
-        ["cat", "Кот", 550, "🎁", "#7e6cf0", ""],
-        ["bear_love", "Мишка Love", 650, "🎁", "#ff5fa2", ""],
-        ["cup", "Кубок", 800, "🎁", "#fbc02d", ""],
-        ["bear_snow", "Снежный мишка", 1000, "🎁", "#8ecbff", ""],
-        ["lamp", "Лампа джинна", 1200, "🎁", "#ffa726", ""],
-        ["ring", "Кольцо", 1500, "🎁", "#26c6da", ""],
-        ["ring_love", "Кольцо любви", 1900, "🎁", "#ff7ac0", ""],
-        ["orb", "Шар судьбы", 2300, "🎁", "#26c6da", ""],
-        ["ring_emerald", "Изумрудное кольцо", 2800, "🎁", "#35c97a", ""],
-        ["gem", "Алмаз", 3500, "🎁", "#7e57c2", ""],
-        ["mask", "Ледяная маска", 4200, "🎁", "#8fd0ff", ""],
-        ["ring_ruby", "Рубиновое кольцо", 5000, "🎁", "#ff4466", ""],
-        ["ring_frost", "Морозное кольцо", 6000, "🎁", "#aee4ff", ""],
-        ["bear_angel", "Мишка-ангел", 7500, "🎁", "#5aa9ff", ""],
-        ["crown", "Корона", 9000, "🎁", "#ff8f00", ""],
-        ["gem_blue", "Сапфир", 11000, "🎁", "#38b6ff", ""],
-        ["bear_hell", "Адский мишка", 13000, "🎁", "#ff5a1f", ""],
-        ["gem_green", "Изумруд", 16000, "🎁", "#2ed573", ""],
-        ["bear_boss", "Мишка-босс", 20000, "🎁", "#a06bff", ""],
-        ["dragon", "Дракон", 25000, "🎁", "#00c853", ""],
-        ["ring_shadow", "Кольцо тьмы", 35000, "🎁", "#8a4dff", ""],
-        ["gem_red", "Кровавый рубин", 50000, "🎁", "#ff4757", ""],
-        ["bear_gold", "Золотой мишка", 80000, "🎁", "#ffc233", ""]],
+        ["bear", "Свеча", 50, "🎁", "#e8707a", ""],
+        ["lolly", "Леденец", 70, "🎁", "#4aa3c7", ""],
+        ["heart", "Кулон-сердце", 90, "🎁", "#7a4fc0", ""],
+        ["cupcake", "Пирожное", 120, "🎁", "#d9698f", ""],
+        ["rose", "Букет", 150, "🎁", "#3f9a6a", ""],
+        ["star", "Клевер", 200, "🎁", "#c99a2e", ""],
+        ["cake", "Торт", 250, "🎁", "#5b7bd5", ""],
+        ["potion", "Зелье любви", 320, "🎁", "#8e44ad", ""],
+        ["globe", "Снежный шар", 380, "🎁", "#3d6fa8", ""],
+        ["rocket", "Ракета", 450, "🎁", "#39337a", ""],
+        ["cat", "Тыква", 550, "🎁", "#4b2d6f", ""],
+        ["bear_love", "Флакон", 650, "🎁", "#c2456e", ""],
+        ["cup", "Кубок", 800, "🎁", "#2f7d8c", ""],
+        ["bear_snow", "Пряник", 1000, "🎁", "#b33a3a", ""],
+        ["lamp", "Лампа джинна", 1200, "🎁", "#1f6f78", ""],
+        ["ring", "Кольцо", 1500, "🎁", "#1d8a99", ""],
+        ["ring_love", "Подарочная коробка", 1900, "🎁", "#8a3b8f", ""],
+        ["orb", "Фонарь", 2300, "🎁", "#2b4a6f", ""],
+        ["ring_emerald", "Кепка", 2800, "🎁", "#2e7d4f", ""],
+        ["gem", "Кристалл", 3500, "🎁", "#4b3a8f", ""],
+        ["mask", "Маска", 4200, "🎁", "#37474f", ""],
+        ["ring_ruby", "Бабочка", 5000, "🎁", "#8f2436", ""],
+        ["ring_frost", "Часы", 6000, "🎁", "#3b6ea5", ""],
+        ["bear_angel", "Очки", 7500, "🎁", "#4a6a7a", ""],
+        ["crown", "Корона", 9000, "🎁", "#a8481c", ""],
+        ["gem_blue", "Подвеска-луна", 11000, "🎁", "#1c3d7a", ""],
+        ["bear_hell", "Шлем героя", 13000, "🎁", "#7a1f12", ""],
+        ["gem_green", "Изумруд", 16000, "🎁", "#155e45", ""],
+        ["bear_boss", "Ракушка с жемчугом", 20000, "🎁", "#53409c", ""],
+        ["dragon", "Котёл", 25000, "🎁", "#2f5130", ""],
+        ["ring_shadow", "Кольцо тьмы", 35000, "🎁", "#2a1650", ""],
+        ["gem_red", "Кровавый рубин", 50000, "🎁", "#6d0f1c", ""],
+        ["bear_gold", "Золотая статуэтка", 80000, "🎁", "#6b4a06", ""]],
     "cases": [  # id, название, цена в рублях, {подарок: вес}
         ["farm", "Farm", 110, {"bear": 43.92, "lolly": 28.359, "cupcake": 14.073, "star": 7.244, "potion": 3.932, "cat": 1.945, "ring": 0.528}],
         ["bears", "Bears", 150, {"bear": 93.661, "bear_love": 3.794, "bear_snow": 2.214, "bear_angel": 0.178, "bear_hell": 0.09, "bear_boss": 0.052, "bear_gold": 0.009}],
@@ -154,14 +154,9 @@ def set_cfg(k, v):
     DB.execute("INSERT OR REPLACE INTO kv VALUES(?,?)", (k, json.dumps(v, ensure_ascii=False)))
 
 
-TG_IMG = {}   # настоящие картинки подарков Telegram
-TG_EMOJI = {"🧸": "bear", "💝": "heart", "🌹": "rose", "🎂": "cake", "🚀": "rocket",
-            "💍": "ring", "💎": "gem", "🏆": "cup"}
-
-
 def gifts():
     return {g[0]: {"id": g[0], "name": g[1], "price": g[2], "icon": g[3], "color": g[4],
-                   "img": g[5] or TG_IMG.get(g[0]) or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
+                   "img": g[5] or (f"gifts/{g[0]}.svg" if (ROOT / "static" / "gifts" / f"{g[0]}.svg").exists() else "")}
             for g in cfg("gifts")}
 
 
@@ -245,8 +240,8 @@ def open_case(u, p):
     if not case:
         raise Err("Нет такого кейса")
     cur, n = check_cur(p.get("cur")), int(p.get("count", 1))
-    if not 1 <= n <= 5:
-        raise Err("Можно открыть от 1 до 5")
+    if not 1 <= n <= 6:
+        raise Err("Можно открыть от 1 до 6")
     g = gifts()
     pool = [(k, w) for k, w in case[3].items() if k in g and w > 0]
     if not pool:
@@ -523,6 +518,7 @@ def state(u, p):
     now = time.time()
     SEEN[u["id"]] = now
     return {"drops": DROPS, "online": sum(1 for t in SEEN.values() if now - t < 300), "me": me(u), "gifts": g, "cases": cfg("cases"), "rates": rates(),
+            "jump": jump_view(JUMP[u["id"]]) if u["id"] in JUMP else None,
             "mines": mines_view(MINES[u["id"]]) if u["id"] in MINES else None,
             "hilo": hilo_view(HILO[u["id"]]) if u["id"] in HILO else None}
 
@@ -666,19 +662,77 @@ def admin_extra(act, p):
 
 # ---------- апгрейдер ----------
 def upgrade(u, p):
+    """Ставка — свой подарок или сумма с баланса."""
     g = gifts()
-    r = q1("SELECT * FROM inv WHERE id=? AND uid=?", p.get("item"), u["id"])
     target = p.get("target")
-    if not r or r["gift"] not in g:
-        raise Err("Выберите свой подарок")
-    if target not in g or g[target]["price"] <= g[r["gift"]]["price"]:
-        raise Err("Выберите подарок дороже")
-    chance = min(0.8, 0.95 * g[r["gift"]]["price"] / g[target]["price"])
-    DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
+    if target not in g:
+        raise Err("Выберите цель")
+    if p.get("item"):
+        r = q1("SELECT * FROM inv WHERE id=? AND uid=?", p.get("item"), u["id"])
+        if not r or r["gift"] not in g:
+            raise Err("Выберите свой подарок")
+        value = g[r["gift"]]["price"]
+    else:
+        cur, amount = check_cur(p.get("cur")), cents(p.get("amount"))
+        r, value = None, amount / 100 * rates()[cur]
+    if g[target]["price"] <= value:
+        raise Err("Цель должна быть дороже ставки")
+    chance = min(0.8, 0.95 * value / g[target]["price"])
+    if r:
+        DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
+    else:
+        take(u["id"], cur, amount)
     roll = RNG.random()
     if roll < chance:
         DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], target))
     return {"win": roll < chance, "roll": roll, "chance": chance, "target": target}
+
+
+# ---------- прыжки по островам ----------
+JUMP = {}
+JUMP_P, JUMP_MAX = 0.8, 15      # шанс долететь и число островов
+
+
+def jump_mult(k):
+    return round(0.97 / JUMP_P ** k, 2) if k else 1.0
+
+
+def jump_view(g, **extra):
+    return {"step": g["step"], "bet": g["bet"] / 100, "cur": g["cur"], "mult": jump_mult(g["step"]),
+            "mults": [jump_mult(k) for k in range(1, JUMP_MAX + 1)], **extra}
+
+
+def jump_start(u, p):
+    if u["id"] in JUMP:
+        raise Err("Игра уже идёт")
+    bet, cur = cents(p.get("bet")), check_cur(p.get("cur"))
+    take(u["id"], cur, bet)
+    JUMP[u["id"]] = {"bet": bet, "cur": cur, "step": 0}
+    return jump_view(JUMP[u["id"]])
+
+
+def jump_finish(uid):
+    g = JUMP.pop(uid)
+    win = int(g["bet"] * jump_mult(g["step"]))
+    add(uid, g["cur"], win)
+    return jump_view(g, over=True, win=win / 100)
+
+
+def jump_go(u, p):
+    g = JUMP.get(u["id"])
+    if not g:
+        raise Err("Начните игру")
+    if RNG.random() >= JUMP_P:
+        JUMP.pop(u["id"])
+        return jump_view(g, over=True, fell=True, win=0)
+    g["step"] += 1
+    return jump_finish(u["id"]) if g["step"] == JUMP_MAX else jump_view(g)
+
+
+def jump_cash(u, p):
+    if u["id"] not in JUMP or not JUMP[u["id"]]["step"]:
+        raise Err("Сделайте хотя бы один прыжок")
+    return jump_finish(u["id"])
 
 
 # ---------- свои картинки ----------
@@ -760,7 +814,7 @@ def admin(u, p):
 
 
 API = {"upgrade": upgrade, "bonus": bonus, "advent_open": advent_open, "tasks": tasks_list, "task_claim": task_claim,
-       "state": state, "exchange": exchange, "open": open_case, "sell": sell,
+       "state": state, "jump_start": jump_start, "jump_go": jump_go, "jump_cash": jump_cash, "exchange": exchange, "open": open_case, "sell": sell,
        "mines_start": mines_start, "mines_open": mines_open, "mines_cash": mines_cash,
        "hilo_start": hilo_start, "hilo_guess": hilo_guess, "hilo_cash": hilo_cash,
        "crash": crash_state, "crash_bet": crash_bet, "crash_cash": crash_cash,
@@ -874,26 +928,13 @@ def bot_reply(uid, name, text):
     return "Команды: /start, /promo КОД, /id"
 
 
-def load_tg_gifts():
-    """Берёт картинки подарков через официальный Bot API и кладёт их на диск."""
+def set_menu_button():
+    """Кнопка «Играть» рядом с полем ввода."""
     try:
-        UPLOADS.mkdir(parents=True, exist_ok=True)
-        for gift in tg("getAvailableGifts")["gifts"]:
-            st = gift["sticker"]
-            gid = TG_EMOJI.get(st.get("emoji"))
-            thumb = st.get("thumbnail")
-            if not gid or gid in TG_IMG or not thumb:
-                continue
-            path = tg("getFile", file_id=thumb["file_id"])["file_path"]
-            with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
-                raw = r.read(1_000_000)
-            ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw.startswith(b"\xff\xd8") else "webp"
-            name = hashlib.sha256(raw).hexdigest()[:24] + "." + ext
-            (UPLOADS / name).write_bytes(raw)
-            TG_IMG[gid] = "/u/" + name
-        print("Картинки подарков Telegram:", len(TG_IMG))
+        tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Играть", "web_app": {"url": WEBAPP_URL}})
+        print("Кнопка меню установлена")
     except Exception as e:
-        print("Подарки Telegram:", type(e).__name__)     # без токена в логах
+        print("Кнопка меню:", type(e).__name__)
 
 
 def bot_loop():
@@ -919,7 +960,8 @@ if __name__ == "__main__":
     threading.Thread(target=game_loop, daemon=True).start()
     threading.Thread(target=rate_loop, daemon=True).start()
     if TOKEN:
-        threading.Thread(target=load_tg_gifts, daemon=True).start()
+        if WEBAPP_URL:
+            threading.Thread(target=set_menu_button, daemon=True).start()
         threading.Thread(target=bot_loop, daemon=True).start()
     host = "127.0.0.1" if DEV else os.getenv("HOST", "0.0.0.0")
     print(f"Запущено: http://{host}:{PORT}  админы: {sorted(ADMINS) or 'не заданы'}")
