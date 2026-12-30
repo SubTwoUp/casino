@@ -235,7 +235,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .lnext{width:40px;opacity:.55}.lnext img{width:40px;height:40px;object-fit:contain}
 #cv{max-height:38vh}
 #myid{margin:8px auto 4px;display:block;border-radius:99px;font-size:14px;color:var(--a2);border-color:color-mix(in srgb,var(--a1) 45%,transparent)}
-.logrow{text-align:left;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}.logrow small{display:block;color:var(--mut)}
+.wide{display:block;width:100%;margin-top:8px}
+#modal{z-index:22}#toast{z-index:40}
+#mbox.logs{display:flex;flex-direction:column;overflow:hidden;height:100%;max-height:100%;padding:14px}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.lhead h3{margin:0;font-size:16px;text-align:left}.lhead button{width:38px;height:38px;padding:0;border-radius:50%;flex:none}
+.lfil{display:flex;gap:6px;margin:10px 0}.lfil button{flex:1;padding:8px 2px;font-size:12px;border-radius:99px}.lfil .on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}
+.llist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left;margin-bottom:10px}
+.lday{position:sticky;top:0;background:var(--card);padding:6px 0;font-size:12px;font-weight:800;color:var(--a2)}
+.logrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.logrow i{font-style:normal;font-size:18px}.logrow div{flex:1;min-width:0}.logrow p{margin:0;overflow-wrap:anywhere}.logrow small{color:var(--mut)}
+.logrow b{flex:none;white-space:nowrap}.logrow .up{color:var(--ok)}.logrow .dn{color:var(--bad)}
 .lvc{justify-content:stretch}.lvc button{flex:1}
 .jbox{padding:10px;margin-top:0}#jx{text-align:center;font-size:44px;font-weight:900}#jx.lose{color:var(--bad)}#jc{border-radius:16px;max-height:36vh;object-fit:cover}#jbox .mut{text-align:center;margin-top:6px}
 #jsteps{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px}#jsteps span{flex:none;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--mut);transition:.3s}
@@ -344,7 +352,29 @@ V.cases=()=>{
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{SFX.click();casePage(S.cases[b.dataset.c])});
 };
 function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
-const closeModal=()=>$("#modal").style.display="none";
+const closeModal=()=>{$("#modal").style.display="none";$("#mbox").classList.remove("logs")};
+
+/* ---- логи игрока: шапка и «Закрыть» на месте, прокручивается только список ---- */
+function showLogs(uid,list){
+  const KIND={all:["Все",()=>true],cases:["Кейсы",t=>/^(Кейс|Апгрейд|Продал)/.test(t)],games:["Игры",t=>/^(Ракета|Прыжки|Мины)/.test(t)],money:["Баланс",t=>/^(Админ|Промокод|Бонус|Выполнил|Награда)/.test(t)]};
+  const ICON=[[/^Кейс/,"📦"],[/^Апгрейд/,"⬆️"],[/^Ракета/,"🚀"],[/^Прыжки/,"🐮"],[/^Мины/,"💣"],[/^Продал/,"💰"],[/^Промокод/,"🎟"],[/^Бонус/,"🎁"],[/^Админ/,"🛡"],[/./,"✅"]];
+  const day=t=>new Date(t*1000).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}), time=t=>new Date(t*1000).toLocaleTimeString("ru-RU");
+  modal(`<div class="lhead"><h3>Логи игрока ${esc(uid)}</h3><button id="xx" aria-label="Закрыть">✕</button></div>
+    <div class="lfil">${Object.entries(KIND).map(([k,v])=>`<button data-f="${k}">${v[0]}</button>`).join("")}</div><div class="llist"></div><button id="x" class="main">Закрыть</button>`);
+  $("#mbox").classList.add("logs");$("#x").onclick=$("#xx").onclick=closeModal;
+  const paint=f=>{
+    let last="";
+    $("#mbox .llist").innerHTML=list.filter(x=>KIND[f][1](x.text)).map(x=>{
+      const parts=x.text.split(" · "), bal=parts.find(p=>p.startsWith("баланс "))||"", delta=parts.find(p=>/^[+-][\d.e]+ ₽$/.test(p))||"";
+      const what=parts.filter(p=>p!==bal&&p!==delta).join(" · "), d=day(x.t), head=d!==last?`<div class="lday">${last=d}</div>`:"";
+      return `${head}<div class="logrow"><i>${ICON.find(([re])=>re.test(what))[1]}</i><div><p>${esc(what)}</p><small>${time(x.t)}${bal?" · "+esc(bal):""}</small></div>${delta?`<b class="${delta[0]==="+"?"up":"dn"}">${esc(delta)}</b>`:""}</div>`;
+    }).join("")||'<p class="mut">Действий пока нет</p>';
+    $("#mbox .llist").scrollTop=0;
+    document.querySelectorAll("#mbox [data-f]").forEach(b=>b.className=b.dataset.f===f?"on":"");
+  };
+  document.querySelectorAll("#mbox [data-f]").forEach(b=>b.onclick=()=>{SFX.click();paint(b.dataset.f)});
+  paint("all");
+}
 const cell=(id,extra="")=>{const g=S.gifts[id];return `<div class="cell" data-gid="${esc(id)}" style="--c:${esc(g.color)}">${picHTML(id)}${extra}</div>`};
 function casePage(c){
   enter();gen++;const my=gen, ids=ids_(c), sum=ids.reduce((a,id)=>a+c[3][id],0), rnd=()=>ids[Math.random()*ids.length|0];
@@ -902,11 +932,10 @@ async function admin(p){
   $("#us").oninput=()=>{const s=v("us").toLowerCase();document.querySelectorAll("[data-u]").forEach(e=>e.style.display=e.textContent.toLowerCase().includes(s)?"":"none")};
   $("#ni").onclick=()=>run({act:"nft_import",source:v("ns")});
   $("#ban").onclick=()=>run({act:"ban",uid:v("gu")});
-  $("#ban").insertAdjacentHTML("afterend",'<button id="lg">📜 Логи</button>');
+  $("#ban").parentElement.insertAdjacentHTML("afterend",'<button id="lg" class="wide">📜 Логи игрока</button>');
   $("#lg").onclick=async()=>{
     const uid=v("gu"), r=await api("admin",{act:"logs",uid});if(!r)return;
-    modal(`<h3>Логи игрока ${esc(uid)}</h3>${r.logs.map(x=>`<div class="logrow"><small>${new Date(x.t*1000).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})}</small>${esc(x.text)}</div>`).join("")||'<p class="mut">Действий пока нет</p>'}<div class="row"><button id="x">Закрыть</button></div>`);
-    $("#x").onclick=closeModal;
+    showLogs(uid,r.logs);
   };
   $("#sv").onclick=()=>run({act:"settings",rate:v("rate"),star_rate:v("srate"),auto_rate:$("#arate").checked,bots:$("#bots").checked});
   $("#ub2").onclick=()=>{const f=$("#uf").files[0];if(!f||f.size>1e6)return toast("Выберите картинку до 1 МБ");
