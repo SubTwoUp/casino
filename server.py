@@ -287,7 +287,15 @@ def refresh_market():
     print(f"Маркет: цены обновлены для {good} из {len(names)} коллекций")
 
 
+def report_top():
+    for c in top_case():
+        pepes = sum(k.startswith("nft_plushpepe-") for k in gifts())
+        print(f"Топ-кейс «{c[1]}»: цена {c[2]} ₽, призов {len(c[3])}, моделей Пепе загружено {pepes}")
+
+
 def market_loop():
+    with LOCK:
+        report_top()
     time.sleep(40)
     while True:
         refresh_market()
@@ -423,6 +431,22 @@ def farm_case():
     return ["farm", "Фарм", 10, {f"money_{m}": round(w / total * 1e6, 3) for m, w in zip(MONEY, weights)}]
 
 
+def top_case():
+    """Постоянный кейс с самыми дорогими NFT: все Плюш Пепе и восемь самых дорогих остальных."""
+    g = gifts()
+    ids = sorted((k for k in g if k.startswith("nft_")), key=lambda k: -g[k]["price"])
+    pepe = [k for k in ids if k.startswith("nft_plushpepe-")]
+    others = [k for k in ids if k not in pepe]
+    if len(others) < 4:
+        return []
+    cost = max(1, math.floor(g[others[min(7, len(others) - 1)]]["price"] * 2))
+    pool = [k for k in ids if g[k]["price"] >= cost / 2]
+    weights = case_weights([g[k]["price"] for k in pool], cost)
+    total = sum(weights)
+    name = "Плюш Пепе" if any(k in pool for k in pepe) else "Топ"
+    return [["top", name, cost, {k: round(w / total * 1e6, 4) or 0.0001 for k, w in zip(pool, weights)}]]
+
+
 def cheap_cases():
     """Дешёвые кейсы из обычных подарков. Цена задаётся в звёздах."""
     g, star, out = gifts(), rates()["star"], []
@@ -440,7 +464,7 @@ def cases():
     """Свои кейсы из конструктора + стандартные (их можно выключить)."""
     r = q1("SELECT v FROM kv WHERE k='mycases'")
     mine = json.loads(r["v"]) if r else []
-    base = [farm_case()] + cheap_cases() + auto_cases() if kv("auto_cases", True) or not mine else []
+    base = [farm_case()] + cheap_cases() + auto_cases() + top_case() if kv("auto_cases", True) or not mine else []
     own, hidden = {c[0]: c for c in mine}, set(kv("hidden_cases", []))
     ids = {c[0] for c in base}
     # изменённый стандартный кейс остаётся на своём месте
