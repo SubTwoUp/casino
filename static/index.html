@@ -250,6 +250,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 #jsteps .done{background:linear-gradient(135deg,var(--a1),var(--a2));color:#160a00}#jsteps .next{color:var(--a2);border-color:var(--a2)}
 .aim{display:contents}.aim>*{animation:aim .45s cubic-bezier(.2,.9,.3,1.2) backwards}@keyframes aim{from{opacity:0;transform:scale(.6)}}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+.live{position:relative;display:block;width:100%;height:100%;min-height:64px}.live>img{width:100%;height:100%;object-fit:contain;animation:float 2.4s ease-in-out infinite}
+.live>span{position:absolute;inset:0}.live.on>img{visibility:hidden}.live.on{font-size:0}.win .live{width:170px;height:170px;margin:0 auto}
+@keyframes float{50%{transform:translateY(-6px) scale(1.04)}}
 </style>
 </head>
 <body>
@@ -329,6 +332,22 @@ function bal(){skin();$("#bal").textContent=fmt(S.me[cur])+" ⌄";$("#curb i").t
   $("#live").innerHTML=`<div class="lv">LIVE<s></s></div>`+(S.drops.filter(d=>S.gifts[d.gift]).map(d=>`<div class="drop" style="--c:${esc(S.gifts[d.gift].color)}">${picHTML(d.gift)}<div><small>${esc(d.name)}</small><b>${price(S.gifts[d.gift].price)}</b></div></div>`).join("")||'<div class="drop" style="--c:#ff7a00"><div><small>Пока пусто</small><b>Открой первый кейс</b></div></div>')}
 const picHTML=id=>{const g=S.gifts[id]||{icon:"❔"};
   return /^(https:\/\/|\/u\/|gifts\/)/.test(g.img||"")?`<img src="${esc(g.img)}" alt="">`:esc(g.icon)};
+// живые подарки: поверх картинки проигрывается анимация из Telegram; если не загрузилась, остаётся картинка
+let lottieP;
+const lottieLib=()=>lottieP||(lottieP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js";s.onload=()=>ok(window.lottie);s.onerror=()=>{lottieP=null;s.remove();no()};document.head.append(s)}));
+const liveHTML=id=>{const a=S.gifts[id]?.anim;return `<span class="live"${/^\/u\/[0-9a-f]+\.json$/.test(a||"")?` data-anim="${a}"`:""}>${picHTML(id)}</span>`};
+let players=[];
+const stopLive=()=>{players.forEach(p=>p.destroy());players=[]};
+function playLive(root){
+  stopLive();
+  root.querySelectorAll("[data-anim]").forEach(async el=>{try{
+    const [L,data]=await Promise.all([lottieLib(),fetch(el.dataset.anim).then(r=>{if(!r.ok)throw 0;return r.json()})]);
+    if(!el.isConnected)return;
+    const box=document.createElement("span");el.append(box);
+    const a=L.loadAnimation({container:box,renderer:"svg",loop:true,autoplay:true,animationData:data});
+    el.classList.add("on");players.push(a);
+  }catch{}});
+}
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
   const pic=picHTML(id);
   return `<div class="gift" data-gid="${esc(id)}" style="--c:${esc(g.color)}"><i>${pic}</i><b>${price(g.price)}</b>${extra}</div>`};
@@ -352,7 +371,7 @@ V.cases=()=>{
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{SFX.click();casePage(S.cases[b.dataset.c])});
 };
 function modal(h){$("#mbox").innerHTML=h;$("#modal").style.display="flex"}
-const closeModal=()=>{$("#modal").style.display="none";$("#mbox").classList.remove("logs")};
+const closeModal=()=>{stopLive();$("#modal").style.display="none";$("#mbox").classList.remove("logs")};
 
 /* ---- логи игрока: шапка и «Закрыть» на месте, прокручивается только список ---- */
 function showLogs(uid,list){
@@ -419,9 +438,10 @@ function casePage(c){
   function prize(won){
     const gifts=won.filter(x=>x.item);
     const total=won.reduce((a,x)=>a+S.gifts[x.gift].price,0), one=won.length===1;
-    modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${picHTML(won[0].gift)}</div><div>${price(S.gifts[won[0].gift].price)}</div></div>`
-      :`<div class="grid pop">${won.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`)).join("")}</div>`}
+    modal(`<h3>${one?"Ваш приз":"Ваши призы"}</h3>${one?`<div class="win pop" style="--c:${esc(S.gifts[won[0].gift].color)}"><div>${liveHTML(won[0].gift)}</div><div>${price(S.gifts[won[0].gift].price)}</div></div>`
+      :`<div class="grid pop">${won.map(x=>cell(x.gift,`<b>${price(S.gifts[x.gift].price)}</b>`).replace(picHTML(x.gift),liveHTML(x.gift))).join("")}</div>`}
       ${gifts.length?`<div class="row"><button id="sell" class="green">Продать за ${price(gifts.reduce((a,x)=>a+S.gifts[x.gift].price,0))}</button><button id="keep">Оставить</button></div>`:`<p style="text-align:center">Деньги уже на балансе</p><div class="row"><button id="keep" class="green">Забрать</button></div>`}`);
+    playLive($("#mbox"));
     celebrate(one?"Выпало: "+S.gifts[won[0].gift].name:"Открыто: "+won.length);
     const done=()=>{busy=false;closeModal();if(my===gen)start();refresh()};
     $("#keep").onclick=done;
@@ -822,7 +842,10 @@ V.upgrade=()=>{
     setTimeout(async()=>{
       if(my!==gen)return refresh();
       $("#dial").classList.remove("spinning");$("#dial").classList.add(r.win?"won":"lost");
-      if(r.win)celebrate("Улучшено!");else{SFX.lose();haptic("error");toast("Не повезло")}
+      if(r.win){
+        const g=S.gifts[r.target];
+        modal(`<h3>Улучшено!</h3><div class="win pop" style="--c:${esc(g.color)}"><div>${liveHTML(r.target)}</div><div>${price(g.price)}</div></div><p>${esc(g.name)}</p><div class="row"><button id="keep" class="green">Забрать</button></div>`);
+        $("#keep").onclick=closeModal;playLive($("#mbox"));celebrate("Улучшено!")}else{SFX.lose();haptic("error");toast("Не повезло")}
       await refresh();
       setTimeout(()=>{if(my!==gen)return;$("#dial").className="";busy=false;item=null;amount=0;target=null;paint()},1500);
     },T+100);

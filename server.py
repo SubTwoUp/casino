@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Демо-казино на «NFT-подарках»: мини-приложение Telegram + бот.
 Только игровой баланс: ни пополнений, ни вывода. Нужен лишь Python 3.10+."""
-import base64, hashlib, hmac, json, math, os, random, re, sqlite3, threading, time
+import base64, gzip, hashlib, hmac, json, math, os, random, re, sqlite3, threading, time
 import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -294,6 +294,31 @@ def market_loop():
         time.sleep(1800)
 
 
+def anim_load(sticker):
+    """Анимация стикера (TGS это сжатый gzip JSON Lottie). Пустая строка, если её нет или не скачалась."""
+    if not sticker.get("is_animated"):
+        return ""
+    try:
+        path = tg("getFile", file_id=sticker["file_id"])["file_path"]
+        with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
+            raw = gzip.GzipFile(fileobj=r).read(4_000_000)
+        json.loads(raw)
+    except Exception as e:
+        print("Анимация не скачалась:", type(e).__name__)
+        return ""
+    name = hashlib.sha256(raw).hexdigest()[:24] + ".json"
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    (UPLOADS / name).write_bytes(raw)
+    return "/u/" + name
+
+
+def anim_save(found):
+    if found:
+        with LOCK:
+            set_cfg("anims", {**kv("anims", {}), **found})
+        print("Анимации подарков:", len(found))
+
+
 def import_nft(source):
     """Берёт NFT-подарки из профиля (ID) или канала (@имя): картинка модели без фона."""
     source = str(source).strip().removeprefix("https://t.me/")
@@ -303,6 +328,7 @@ def import_nft(source):
         method, args = "getChatGifts", {"chat_id": "@" + source.lstrip("@")}
     found, offset = {}, ""
     have = {v[2] for v in nft_list().values()}
+    anims, moving = kv("anims", {}), {}
     for _ in range(50):
         page = tg(method, offset=offset, limit=100, **args)
         for owned in page.get("gifts", []):
@@ -315,6 +341,10 @@ def import_nft(source):
             item = key + "-" + hashlib.sha1(model.encode()).hexdigest()[:8]
             if key not in FLOOR or item in found or not thumb:
                 continue
+            if "nft_" + item not in anims and "nft_" + item not in moving:
+                url = anim_load(gift["model"]["sticker"])
+                if url:
+                    moving["nft_" + item] = url
             path = tg("getFile", file_id=thumb["file_id"])["file_path"]
             with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
                 raw = r.read(1_000_000)
@@ -330,6 +360,7 @@ def import_nft(source):
             break
     with LOCK:
         set_cfg("nft", {**nft_list(), **found})
+    anim_save(moving)
     return len(found)
 
 
@@ -340,6 +371,7 @@ GIFT_NAMES = {"💝": "Сердечко", "🧸": "Мишка", "🎁": "Под�
 def import_tg_gifts():
     """Обычные (не NFT) подарки Telegram: картинка и цена в звёздах из официального списка."""
     saved, found = kv("tggifts", {}), {}
+    anims, moving = kv("anims", {}), {}
     for gift in tg("getAvailableGifts")["gifts"]:
         sticker = gift["sticker"]
         emoji, thumb = str(sticker.get("emoji") or ""), sticker.get("thumbnail")
@@ -347,10 +379,15 @@ def import_tg_gifts():
             continue                      # только обычные, без лимитированных
         old = saved.get(gift["id"])
         img = old[2] if old else download(thumb["file_id"])
+        if "tg_" + gift["id"] not in anims:
+            url = anim_load(sticker)
+            if url:
+                moving["tg_" + gift["id"]] = url
         found[gift["id"]] = [GIFT_NAMES[emoji], gift["star_count"], img]
     if found:
         with LOCK:
             set_cfg("tggifts", found)
+    anim_save(moving)
     print("Обычные подарки Telegram:", len(found))
 
 
@@ -471,7 +508,12 @@ def gifts():
     for m in MONEY:
         out[f"money_{m}"] = {"id": f"money_{m}", "name": f"{m} ₽", "price": m, "icon": "💰", "color": "#3ddc84",
                              "img": "gifts/money.svg", "hidden": True}
+    for gid, url in kv("anims", {}).items():
+        if gid in out:
+            out[gid]["anim"] = url
     for gid, change in kv("itemfx", {}).items():
+        if "img" in change and gid in out:
+            out[gid].pop("anim", None)          # своя картинка из конструктора важнее анимации
         if gid in out:
             out[gid].update(change)
     return out
@@ -1436,7 +1478,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        m = re.fullmatch(r"/u/([0-9a-f]{24}\.(png|jpg|webp))", self.path)
+        m = re.fullmatch(r"/u/([0-9a-f]{24}\.(png|jpg|webp|json))", self.path)
         if not m:
             return super().do_GET()
         f = UPLOADS / m.group(1)
@@ -1444,7 +1486,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(404)
         body = f.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "image/" + m.group(2).replace("jpg", "jpeg"))
+        self.send_header("Content-Type", "application/json" if m.group(2) == "json" else "image/" + m.group(2).replace("jpg", "jpeg"))
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
