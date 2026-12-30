@@ -253,6 +253,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .live{position:relative;display:block;width:100%;height:100%;min-height:64px}.live>img{width:100%;height:100%;object-fit:contain;animation:float 2.4s ease-in-out infinite}
 .live>span{position:absolute;inset:0}.live.on>img{visibility:hidden}.live.on{font-size:0}.win .live{width:170px;height:170px;margin:0 auto}
 @keyframes float{50%{transform:translateY(-6px) scale(1.04)}}
+.slr{display:flex;align-items:center;gap:8px}#mx{padding:5px 12px;border-radius:99px;font-size:12px;color:var(--a2);border-color:var(--a2)}
 </style>
 </head>
 <body>
@@ -351,8 +352,10 @@ function playLive(root){
 const giftHTML=(id,extra="")=>{const g=S.gifts[id]||{name:"?",icon:"❔",color:"#555",price:0};
   const pic=picHTML(id);
   return `<div class="gift" data-gid="${esc(id)}" style="--c:${esc(g.color)}"><i>${pic}</i><b>${price(g.price)}</b>${extra}</div>`};
-const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button></div>`;
-function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SFX.click();$("#bet").value=+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
+const betRow=()=>`<div class="row"><input id="bet" type="number" inputmode="decimal" min="0" value="${lastBet[cur]}"><button style="flex:0 0 60px" data-k=".5">½</button><button style="flex:0 0 60px" data-k="2">×2</button><button style="flex:0 0 62px" data-k="max">Max</button></div>`;
+// весь баланс в выбранной валюте, с округлением вниз, чтобы ставка точно прошла
+const maxBet=()=>Math.max(0,cur==="rub"?Math.floor(S.me.rub*100)/100:(Math.floor(S.me[cur]*100)-1)/100);
+function bindBet(){document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{if($("#bet").disabled)return;SFX.click();$("#bet").value=b.dataset.k==="max"?maxBet():+(($("#bet").value||0)*b.dataset.k).toFixed(2)})}
 const getBet=()=>lastBet[cur]=+$("#bet").value;
 
 /* ---- кейсы ---- */
@@ -761,12 +764,12 @@ V.upgrade=()=>{
   <div id="chance">Шанс улучшения <b>0 %</b></div>
   <div class="slots"><button id="from"></button><span>➜</span><button id="to"></button></div>
   <div class="seg" id="seg"><i></i><button data-m="bet">💰 Ставка</button><button data-m="mult">✕ Множитель</button></div>
-  <div class="slbox"><div class="slhead"><span id="sllab"></span><b id="slval"></b></div><input type="range" id="sl" min="0" max="1000" step="1"><div class="slfoot"><span id="sl0"></span><span id="sl1"></span></div></div>
+  <div class="slbox"><div class="slhead"><span id="sllab"></span><span class="slr"><b id="slval"></b><button id="mx">Max</button></span></div><input type="range" id="sl" min="0" max="1000" step="1"><div class="slfoot"><span id="sl0"></span><span id="sl1"></span></div></div>
   <button class="main" id="act"></button>`;
   let quick=localStorage.quick==="1";const spd=()=>$("#spd").textContent=quick?"⚡":"🐢";spd();
   $("#spd").onclick=()=>{if(busy)return;quick=!quick;localStorage.quick=quick?"1":"0";SFX.click();spd();toast(quick?"Быстрая прокрутка":"Медленная прокрутка")};
   const P=id=>S.gifts[id].price, own=()=>S.me.inv.find(x=>x.id===item&&S.gifts[x.gift]);
-  const value=()=>own()?P(own().gift):amount*S.rates[cur];
+  const value=()=>(own()?P(own().gift):0)+amount*S.rates[cur];
   const better=()=>Object.keys(S.gifts).filter(id=>!S.gifts[id].hidden&&P(id)>value()).sort((a,b)=>P(a)-P(b));
   const chance=()=>value()&&target?Math.min(.8,.95*value()/P(target)):0;
   function count(to){
@@ -781,8 +784,9 @@ V.upgrade=()=>{
     $("#seg").classList.toggle("r",!bet);document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
     r.value=bet?Math.round(1000*Math.sqrt(Math.min(1,amount/(S.me[cur]||1)))):x2p(mult);
     r.style.setProperty("--p",r.value/10+"%");r.disabled=busy;
-    $("#sllab").textContent=bet?"Сумма с баланса":"Множитель ставки";
-    $("#slval").textContent=bet?`${fmt(amount)} ${sym(cur)}`:`x${(target&&value()?P(target)/value():mult).toFixed(2)}`;
+    $("#sllab").textContent=bet?(own()?"Добавить денег к подарку":"Сумма с баланса"):"Множитель ставки";
+    $("#mx").style.display=bet?"":"none";
+    $("#slval").textContent=bet?`${own()&&amount?"+":""}${fmt(amount)} ${sym(cur)}`:`x${(target&&value()?P(target)/value():mult).toFixed(2)}`;
     $("#sl0").textContent=bet?"0":"x"+MIN;$("#sl1").textContent=bet?`${fmt(S.me[cur])} ${sym(cur)}`:"x"+MAX;
   }
   function aim(){
@@ -797,7 +801,7 @@ V.upgrade=()=>{
     if($("#core").dataset.seen!==seen){$("#core").dataset.seen=seen;
       $("#core").innerHTML=`<div class="aim">${target?`${picHTML(target)}<b>${price(P(target))}</b>`:'<em>+</em><span>Выберите цель</span>'}</div>`}
     count(c*100);slider();
-    $("#from").innerHTML=`<small>Ваша ставка</small>${own()?picHTML(own().gift)+`<b>${price(value())}</b>`:amount?`<em>${sym(cur)}</em><b>${fmt(amount)} ${sym(cur)}</b>`:`<em>+</em><b>Подарок или ${sym(cur)}</b>`}`;
+    $("#from").innerHTML=`<small>Ваша ставка</small>${own()?picHTML(own().gift)+`<b>${price(value())}</b>`+(amount?`<small>из них +${fmt(amount)} ${sym(cur)}</small>`:""):amount?`<em>${sym(cur)}</em><b>${fmt(amount)} ${sym(cur)}</b>`:`<em>+</em><b>Подарок или ${sym(cur)}</b>`}`;
     $("#to").innerHTML=`<small>Хочу получить</small>${target?picHTML(target)+`<b>${price(P(target))}</b>`:"<em>+</em><b>Выбрать</b>"}`;
     $("#act").disabled=busy||!c;$("#act").textContent=c?"⏫ Улучшить":value()?"Выберите цель":"Добавьте подарок или сумму";
   }
@@ -807,8 +811,8 @@ V.upgrade=()=>{
     modal(`<h3>Ваша ставка</h3><div class="row"><input id="am" type="number" inputmode="decimal" placeholder="Сумма, ${sym(cur)}"><button id="amb">Поставить</button></div>
     <div class="grid">${tiles(inv.map(x=>[x.id,x.gift]),"data-i")}</div>${inv.length?"":'<p class="mut">Подарков пока нет: откройте кейс</p>'}<div class="row"><button id="x">Закрыть</button></div>`);
     $("#x").onclick=closeModal;
-    $("#amb").onclick=()=>{const v=+$("#am").value;if(!(v>0)||v>S.me[cur])return toast("Проверьте сумму");amount=v;item=null;closeModal();paint()};
-    document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{item=+b.dataset.i;amount=0;SFX.click();closeModal();paint()});
+    $("#amb").onclick=()=>{const v=+$("#am").value;if(!(v>0)||v>S.me[cur])return toast("Проверьте сумму");amount=v;closeModal();paint()};
+    document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{item=+b.dataset.i;SFX.click();closeModal();paint()});
   }
   function pickTo(){
     if(busy)return;
@@ -826,15 +830,16 @@ V.upgrade=()=>{
   $("#sl").oninput=e=>{
     if(busy)return;const p=+e.target.value;
     if(mode==="bet"){
-      item=null;const v=S.me[cur]*(p/1000)**2, step=S.me[cur]>1000?1:.01;amount=Math.floor(v/step)*step;amount=+amount.toFixed(2);
+      const v=S.me[cur]*(p/1000)**2, step=S.me[cur]>1000?1:.01;amount=Math.floor(v/step)*step;amount=+amount.toFixed(2);
       if(target)aim();
     }else{mult=p2x(p);if(!value())return paint();aim()}
     if(performance.now()-tickAt>60){tickAt=performance.now();SFX.tick()}
     paint();e.target.value=p;e.target.style.setProperty("--p",p/10+"%");
   };
+  $("#mx").onclick=()=>{if(busy)return;SFX.click();amount=maxBet();if(target)aim();paint()};
   $("#act").onclick=async()=>{
     if(busy)return;busy=true;paint();
-    const r=await api("upgrade",item?{item,target}:{amount,cur,target});if(!r){busy=false;return paint()}
+    const r=await api("upgrade",{item:own()?item:undefined,amount:amount||undefined,cur,target});if(!r){busy=false;return paint()}
     const n=$("#needle");angle=Math.ceil(angle/360)*360+360*6+r.roll*360;
     $("#dial").classList.add("spinning");
     const T=quick?1500:6000;n.style.transition=`transform ${T}ms cubic-bezier(.1,.75,.08,1)`;n.style.transform=`rotate(${angle}deg)`;

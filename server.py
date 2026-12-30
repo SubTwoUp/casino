@@ -1136,21 +1136,22 @@ def upgrade(u, p):
     target = p.get("target")
     if target not in g:
         raise Err("Выберите цель")
+    r, value, amount = None, 0, 0
     if p.get("item"):
         r = q1("SELECT * FROM inv WHERE id=? AND uid=?", p.get("item"), u["id"])
         if not r or r["gift"] not in g:
             raise Err("Выберите свой подарок")
         value = g[r["gift"]]["price"]
-    else:
+    if p.get("amount") or not r:          # деньги можно поставить отдельно или добавить к подарку
         cur, amount = check_cur(p.get("cur")), cents(p.get("amount"))
-        r, value = None, amount / 100 * rates()[cur]
+        value += amount / 100 * rates()[cur]
     if g[target]["price"] <= value:
         raise Err("Цель должна быть дороже ставки")
     chance = min(0.8, 0.95 * value / g[target]["price"])
+    if amount:
+        take(u["id"], cur, amount)
     if r:
         DB.execute("DELETE FROM inv WHERE id=?", (r["id"],))
-    else:
-        take(u["id"], cur, amount)
     roll = RNG.random()
     if roll < chance:
         DB.execute("INSERT INTO inv(uid,gift) VALUES(?,?)", (u["id"], target))
@@ -1424,7 +1425,8 @@ def describe(name, p, res):
         case = next((c[1] for c in cases() if c[0] == p.get("case")), p.get("case"))
         return f"Кейс «{case}» ×{len(res['won'])}: " + ", ".join(gift(w["gift"]) for w in res["won"])
     if name == "upgrade":
-        stake = "подарок" if p.get("item") else f"{p.get('amount')} {p.get('cur')}"
+        money = f"{p.get('amount')} {p.get('cur')}" if p.get("amount") else ""
+        stake = " + ".join(x for x in ("подарок" if p.get("item") else "", money) if x)
         return f"Апгрейд ({stake}) на «{gift(res['target'])}»: {'успех' if res['win'] else 'проигрыш'}"
     if name == "crash_bet":
         return "Ракета: ставка подарком" if p.get("item") else f"Ракета: ставка {p.get('bet')} {p.get('cur')}"
