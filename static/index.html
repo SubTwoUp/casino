@@ -91,7 +91,8 @@ canvas{width:100%;display:block;border-radius:12px}
 .win{position:relative;overflow:hidden;border-radius:20px;padding:18px;margin:8px 0;background:radial-gradient(circle,var(--c),#0f0c0a 75%);border:2px solid var(--c);box-shadow:0 0 30px var(--c)}
 .win:before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(#ffffff1c 0 7deg,transparent 0 20deg);animation:spin 12s linear infinite}
 .win>*{position:relative}.win img{width:140px;height:140px;border-radius:20px;animation:float 1.6s ease-in-out infinite alternate}
-body{background:radial-gradient(90% 40% at 100% 0,#4a220099,transparent),radial-gradient(70% 35% at 0 30%,#3a1a0066,transparent),#080706}
+html{background:var(--bg,#080706)}body{background:none;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(110% 55% at 100% 0,#6a3000cc,transparent),radial-gradient(90% 45% at 0 35%,#4a220099,transparent),radial-gradient(100% 40% at 60% 100%,#3a1a0088,transparent)}
 header{border-bottom:1px solid color-mix(in srgb,var(--a1) 20%,transparent);margin:0 -12px 10px;padding:12px}
 .brand{text-transform:uppercase;font-style:italic;letter-spacing:.5px}
 #bal{color:var(--a2);border-color:color-mix(in srgb,var(--a1) 40%,transparent);border-radius:99px}#curb,#snd{border-radius:99px}
@@ -311,7 +312,7 @@ async function api(name,p={},quiet){
 async function refresh(){const s=await api("state");if(s){S=s;bal()}return s}
 function skin(){const u=S.ui||{}, r=document.documentElement.style;
   for(const [k,v] of [["--a1",u.c1],["--a2",u.c2]])v?r.setProperty(k,v):r.removeProperty(k);
-  document.body.style.background=u.bg||"";
+  u.bg?r.setProperty("--bg",u.bg):r.removeProperty("--bg");
   $(".brand").innerHTML=u.brand?esc(u.brand):"Sub<b>UP</b>";
   $("#banner").innerHTML=(u.banner_img?`<img src="${esc(u.banner_img)}" alt="">`:"")+(u.banner?`<p>${esc(u.banner)}</p>`:"");
   $("#banner").style.display=(u.banner||u.banner_img)&&["games","cases"].includes(tab)?"block":"none"}
@@ -1086,12 +1087,12 @@ refresh().then(s=>{if(s)go("games");else $("#view").innerHTML='<div class="box">
   const c=document.getElementById("snow"), x=c.getContext("2d");let W,H,prev=0;
   const size=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)};
   size();addEventListener("resize",size);
-  const F=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*2,v:18+Math.random()*30,p:Math.random()*6.3}));
+  const F=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:1.2+Math.random()*2.4,v:18+Math.random()*30,p:Math.random()*6.3}));
   requestAnimationFrame(function step(now){
     const dt=Math.min(.05,(now-prev)/1000);prev=now;x.clearRect(0,0,W,H);x.fillStyle="#fff";
     for(const f of F){
       f.y+=f.v*dt/H;if(f.y>1.02){f.y=-.02;f.x=Math.random()}
-      x.globalAlpha=.2+f.r*.18;x.beginPath();x.arc(f.x*W+Math.sin(now/1400+f.p)*14,f.y*H,f.r,0,7);x.fill();
+      x.globalAlpha=Math.min(.9,.3+f.r*.18);x.beginPath();x.arc(f.x*W+Math.sin(now/1400+f.p)*14,f.y*H,f.r,0,7);x.fill();
     }
     requestAnimationFrame(step);
   });

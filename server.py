@@ -1430,6 +1430,11 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def end_headers(self):
+        if self.path.split("?")[0] in ("/", "/index.html"):
+            self.send_header("Cache-Control", "no-store")      # иначе телефон показывает старую версию
+        super().end_headers()
+
     def do_GET(self):
         m = re.fullmatch(r"/u/([0-9a-f]{24}\.(png|jpg|webp))", self.path)
         if not m:
@@ -1533,10 +1538,15 @@ def sources_loop():
         time.sleep(6 * 3600)
 
 
+def app_url():
+    version = hashlib.sha256((ROOT / "static" / "index.html").read_bytes()).hexdigest()[:8]
+    return f"{WEBAPP_URL.rstrip('/')}/?v={version}"
+
+
 def set_menu_button():
     """Кнопка «Играть» рядом с полем ввода."""
     try:
-        tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Играть", "web_app": {"url": WEBAPP_URL}})
+        tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Играть", "web_app": {"url": app_url()}})
         print("Кнопка меню установлена")
     except Exception as e:
         print("Кнопка меню:", type(e).__name__)
@@ -1607,7 +1617,7 @@ def bot_loop():
                     continue
                 extra = {}
                 if WEBAPP_URL and m["text"].startswith("/start"):
-                    extra["reply_markup"] = {"inline_keyboard": [[{"text": kv("ui", {}).get("play_text") or "🎮 Играть", "web_app": {"url": WEBAPP_URL}}]]}
+                    extra["reply_markup"] = {"inline_keyboard": [[{"text": kv("ui", {}).get("play_text") or "🎮 Играть", "web_app": {"url": app_url()}}]]}
                 tg("sendMessage", chat_id=m["chat"]["id"],
                    text=bot_reply(m["from"]["id"], m["from"].get("first_name", "Игрок")[:32], m["text"]), **extra)
                 if m["text"].startswith("/start") and sender in ADMINS:
